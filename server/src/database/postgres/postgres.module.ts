@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PostgresConnectionService } from './postgres-connection.service';
-import { User } from 'src/modules/users/entities/user.entity';
 
 @Module({
   imports: [
@@ -17,7 +16,7 @@ import { User } from 'src/modules/users/entities/user.entity';
         database: configService.getOrThrow<string>('postgres.database'),
         autoLoadEntities: true,
         synchronize: false, // Set to false in production
-        entities: [User],
+        entities: [],
         migrations: ['dist/database/migrations/*.js'],
         migrationsTableName: 'migrations',
         migrationsRun: false,

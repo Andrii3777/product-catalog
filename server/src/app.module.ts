@@ -5,7 +5,13 @@ import { LoggingMiddleware } from './common/middlewares/logging.middleware';
 import { ConfigModule } from '@nestjs/config';
 import configuration from './config/configuration';
 import { PostgresModule } from './database/postgres/postgres.module';
-import { UsersModule } from './modules/users/users.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { CartModule } from './modules/cart/cart.module';
+import { AdminModule } from './modules/admin/admin.module';
+import { FeedbackModule } from './modules/feedback/feedback.module';
+import { OrderModule } from './modules/order/order.module';
+import { ProductModule } from './modules/product/product.module';
+import { UserModule } from './modules/user/user.module';
 
 @Module({
   imports: [
@@ -15,7 +21,13 @@ import { UsersModule } from './modules/users/users.module';
       load: [configuration],
     }),
     PostgresModule,
-    UsersModule,
+    AuthModule,
+    CartModule,
+    AdminModule,
+    FeedbackModule,
+    OrderModule,
+    ProductModule,
+    UserModule,
   ],
   controllers: [AppController],
   providers: [AppService],

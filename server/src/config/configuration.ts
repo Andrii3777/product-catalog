@@ -7,4 +7,10 @@ export default () => ({
     password: process.env.POSTGRES_PASSWORD,
     database: process.env.POSTGRES_DATABASE,
   },
+  jwt: {
+    accessSecret: process.env.JWT_ACCESS_SECRET,
+    accessAgeSeconds: parseInt(process.env.ACCESS_TOKEN_AGE_SECONDS, 10),
+    refreshSecret: process.env.JWT_REFRESH_SECRET,
+    refreshAgeSeconds: parseInt(process.env.REFRESH_TOKEN_AGE_SECONDS, 10),
+  },
 });

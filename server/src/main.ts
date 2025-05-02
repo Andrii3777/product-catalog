@@ -5,10 +5,13 @@ import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { setupSwagger } from './config/swagger.config';
+import * as cookieParser from 'cookie-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
+
+  app.use(cookieParser());
 
   // Apply global pipes for validation
   app.useGlobalPipes(
@@ -24,6 +27,11 @@ async function bootstrap() {
 
   // Initialize Swagger
   setupSwagger(app);
+
+  app.enableCors({
+    origin: true,
+    credentials: true,
+  });
 
   const port = configService.get<number>('port') || 3000;
   await app.listen(port);

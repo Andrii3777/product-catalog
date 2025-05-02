@@ -1,26 +1,75 @@
-import { Injectable } from '@nestjs/common';
-import { CreateAuthDto } from './dto/create-auth.dto';
-import { UpdateAuthDto } from './dto/update-auth.dto';
+import {
+  Injectable,
+  UnauthorizedException,
+  BadRequestException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
+import { TokenService } from './token.service';
+import { LoginDto } from './dto/login.dto';
+import { SignupDto } from './dto/signup.dto';
+import { UserService } from '../user/user.service';
 
 @Injectable()
 export class AuthService {
-  create(createAuthDto: CreateAuthDto) {
-    return 'This action adds a new auth';
+  constructor(
+    private readonly userService: UserService,
+    private readonly tokenService: TokenService,
+  ) {}
+
+  async signup(signupDto: SignupDto) {
+    const { email, password, name } = signupDto;
+
+    const existingUser = await this.userService.getUserByEmail(email);
+    if (existingUser) {
+      throw new BadRequestException('That email is already in use');
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const newUser = await this.userService.createUser({
+      email,
+      name,
+      passwordHash: hashedPassword,
+    });
+
+    const tokens = await this.tokenService.generateTokens(newUser);
+    await this.tokenService.saveRefreshToken(newUser.id, tokens.refreshToken);
+
+    return {
+      userId: newUser.id,
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    };
   }
 
-  findAll() {
-    return `This action returns all auth`;
+  async login(loginDto: LoginDto) {
+    const { email, password } = loginDto;
+    const user = await this.userService.getUserByEmail(email);
+
+    if (!user) {
+      throw new UnauthorizedException('Email or password is incorrect');
+    }
+
+    const isPasswordMatch = await bcrypt.compare(password, user.passwordHash);
+    if (!isPasswordMatch) {
+      throw new UnauthorizedException('Email or password is incorrect');
+    }
+
+    const tokens = await this.tokenService.generateTokens(user);
+    await this.tokenService.saveRefreshToken(user.id, tokens.refreshToken);
+
+    return {
+      userId: user.id,
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    };
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} auth`;
+  async logout(refreshToken: string) {
+    return this.tokenService.removeRefreshToken(refreshToken);
   }
 
-  update(id: number, updateAuthDto: UpdateAuthDto) {
-    return `This action updates a #${id} auth`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} auth`;
+  async refresh(refreshToken: string) {
+    return this.tokenService.refreshTokens(refreshToken);
   }
 }

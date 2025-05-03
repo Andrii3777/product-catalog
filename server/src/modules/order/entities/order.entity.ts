@@ -1,1 +1,65 @@
-export class Order {}
+import { Product } from 'src/modules/product/entities/product.entity';
+import { User } from '../../user/entities/user.entity';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  OneToMany,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
+
+@Entity('orders')
+export class Order {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ name: 'delivery_address', type: 'text' })
+  deliveryAddress: string;
+
+  @Column({ name: 'contact_phone', type: 'varchar', length: 20 })
+  contactPhone: string;
+
+  @Column({
+    type: 'text',
+    default: 'pending',
+  })
+  status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled';
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+
+  @ManyToOne(() => User, (user) => user.orders, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'user_id' })
+  user: User;
+
+  @OneToMany(() => OrderItem, (orderItem) => orderItem.order)
+  items: OrderItem[];
+}
+
+@Entity('order_items')
+export class OrderItem {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ name: 'product_title', type: 'varchar', length: 255 })
+  productTitle: string;
+
+  @Column({ name: 'product_price', type: 'decimal', precision: 10, scale: 2 })
+  productPrice: number;
+
+  @Column({ type: 'int' })
+  quantity: number;
+
+  @Column({ name: 'total_price', type: 'decimal', precision: 10, scale: 2 })
+  totalPrice: number;
+
+  @ManyToOne(() => Order, (order) => order.items, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'order_id' })
+  order: Order;
+
+  @ManyToOne(() => Product, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'product_id' })
+  product: Product;
+}

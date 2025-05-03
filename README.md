@@ -50,6 +50,7 @@ You can use any ready solution for the admin panel.
 ## Project setup
 
 ```bash
+# Install
 $ npm install
 ```
 

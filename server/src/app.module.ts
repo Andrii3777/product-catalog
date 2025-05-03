@@ -13,6 +13,7 @@ import { OrderModule } from './modules/order/order.module';
 import { ProductModule } from './modules/product/product.module';
 import { UserModule } from './modules/user/user.module';
 import { CategoryModule } from './modules/category/category.module';
+import { ImageModule } from './modules/image/image.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { CategoryModule } from './modules/category/category.module';
     ProductModule,
     UserModule,
     CategoryModule,
+    ImageModule,
   ],
   controllers: [AppController],
   providers: [AppService],

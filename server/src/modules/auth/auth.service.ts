@@ -3,7 +3,6 @@ import {
   UnauthorizedException,
   BadRequestException,
 } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { TokenService } from './token.service';
 import { LoginDto } from './dto/login.dto';
@@ -70,6 +69,9 @@ export class AuthService {
   }
 
   async refresh(refreshToken: string) {
+    if (!refreshToken) {
+      throw new UnauthorizedException('No refresh token is found');
+    }
     return this.tokenService.refreshTokens(refreshToken);
   }
 }

@@ -6,6 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { formatResponse } from 'src/utils/response.util';
 
 @Catch(HttpException)
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -22,7 +23,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
     this.logger.error(
       `${request.method} ${request.originalUrl} ${status} error: ${exception.message}`,
     );
-    const errorDetails = exception.getResponse();
-    response.status(status).json({ error: true, errorDetails });
+    response
+      .status(status)
+      .json(formatResponse(false, status, exception.message, null));
   }
 }

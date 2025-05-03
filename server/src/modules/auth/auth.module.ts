@@ -13,7 +13,6 @@ import { AuthController } from './auth.controller';
 
 @Module({
   imports: [
-    UserModule,
     TypeOrmModule.forFeature([User, RefreshToken]),
     JwtModule.registerAsync({
       imports: [ConfigModule],

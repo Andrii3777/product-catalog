@@ -81,9 +81,6 @@ export class ViewedProduct {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'viewed_at', default: () => 'CURRENT_TIMESTAMP' })
-  viewedAt: Date;
-
   @ManyToOne(() => User, (user) => user.viewedProducts, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: User;
@@ -93,4 +90,7 @@ export class ViewedProduct {
   })
   @JoinColumn({ name: 'product_id' })
   product: Product;
+
+  @Column({ name: 'viewed_at', default: () => 'CURRENT_TIMESTAMP' })
+  viewedAt: Date;
 }

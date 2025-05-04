@@ -31,7 +31,7 @@ export class UserController {
         id: user.id,
         email: user.email,
         name: user.name,
-        registrationDate: user.registrationDate,
+        createdAt: user.createdAt,
       },
     );
   }
@@ -54,7 +54,7 @@ export class UserController {
       id: user.id,
       email: user.email,
       name: user.name,
-      registrationDate: user.registrationDate,
+      createdAt: user.createdAt,
     });
   }
 
@@ -65,7 +65,7 @@ export class UserController {
       id: user.id,
       email: user.email,
       name: user.name,
-      registrationDate: user.registrationDate,
+      createdAt: user.createdAt,
     });
   }
 
@@ -79,7 +79,7 @@ export class UserController {
       id: user.id,
       email: user.email,
       name: user.name,
-      registrationDate: user.registrationDate,
+      createdAt: user.createdAt,
     });
   }
 

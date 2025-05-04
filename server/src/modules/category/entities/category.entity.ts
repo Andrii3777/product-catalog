@@ -19,14 +19,17 @@ export class Category {
   @Column({ type: 'varchar', length: 255 })
   name: string;
 
-  @CreateDateColumn({ name: 'created_at' })
-  createdAt: Date;
-
   @ManyToOne(() => Category, (category) => category.children, {
     onDelete: 'SET NULL',
   })
   @JoinColumn({ name: 'parent_id' })
   parent: Category;
+
+  @CreateDateColumn({
+    name: 'created_at',
+    type: 'timestamp with time zone',
+  })
+  createdAt: Date;
 
   @OneToMany(() => Category, (category) => category.parent)
   children: Category[];

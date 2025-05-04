@@ -20,9 +20,6 @@ export class Feedback {
   @Column({ type: 'text' })
   message: string;
 
-  @CreateDateColumn({ name: 'created_at' })
-  createdAt: Date;
-
   @ManyToOne(() => User, (user) => user.feedbacks, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: User;
@@ -32,4 +29,10 @@ export class Feedback {
   })
   @JoinColumn({ name: 'product_id' })
   product: Product;
+
+  @CreateDateColumn({
+    name: 'created_at',
+    type: 'timestamp with time zone',
+  })
+  createdAt: Date;
 }

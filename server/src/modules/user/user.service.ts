@@ -32,14 +32,14 @@ export class UserService {
 
   async getAllUsers(): Promise<User[]> {
     return this.userRepository.find({
-      select: ['id', 'email', 'name', 'registrationDate'],
+      select: ['id', 'email', 'name', 'createdAt'],
     });
   }
 
   async getUserById(id: string): Promise<User> {
     const user = await this.userRepository.findOne({
       where: { id },
-      select: ['id', 'email', 'name', 'registrationDate'],
+      select: ['id', 'email', 'name', 'createdAt'],
     });
     if (!user) {
       throw new NotFoundException('User not found');

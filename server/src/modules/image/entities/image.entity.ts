@@ -12,6 +12,12 @@ export class Image {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @ManyToOne(() => Product, (product) => product.images, {
+    onDelete: 'CASCADE',
+  })
+  @JoinColumn({ name: 'product_id' })
+  product: Product;
+
   @Column({ name: 'original_path', type: 'text' })
   originalPath: string;
 
@@ -20,10 +26,4 @@ export class Image {
 
   @Column({ name: 'file_size', type: 'int' })
   fileSize: number;
-
-  @ManyToOne(() => Product, (product) => product.images, {
-    onDelete: 'CASCADE',
-  })
-  @JoinColumn({ name: 'product_id' })
-  product: Product;
 }

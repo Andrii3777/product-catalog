@@ -17,9 +17,6 @@ export class CartItem {
   @Column({ type: 'int' })
   quantity: number;
 
-  @CreateDateColumn({ name: 'created_at' })
-  createdAt: Date;
-
   @ManyToOne(() => User, (user) => user.cartItems, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user_id' })
   user: User;
@@ -29,4 +26,10 @@ export class CartItem {
   })
   @JoinColumn({ name: 'product_id' })
   product: Product;
+
+  @CreateDateColumn({
+    name: 'created_at',
+    type: 'timestamp with time zone',
+  })
+  createdAt: Date;
 }

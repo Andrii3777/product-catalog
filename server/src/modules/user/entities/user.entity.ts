@@ -10,6 +10,7 @@ import {
   CreateDateColumn,
   OneToMany,
 } from 'typeorm';
+import { IsEmail, Length } from 'class-validator';
 
 @Entity('users')
 export class User {
@@ -17,9 +18,11 @@ export class User {
   id: string;
 
   @Column({ type: 'varchar', length: 100 })
+  @Length(2, 100)
   name: string;
 
   @Column({ type: 'varchar', length: 255, unique: true })
+  @IsEmail()
   email: string;
 
   @Column({ name: 'password_hash', type: 'text' })

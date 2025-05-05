@@ -7,14 +7,18 @@ import {
   ManyToOne,
   CreateDateColumn,
   JoinColumn,
+  Unique,
 } from 'typeorm';
+import { Min } from 'class-validator';
 
 @Entity('cart_items')
+@Unique(['user', 'product'])
 export class CartItem {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
   @Column({ type: 'int' })
+  @Min(1)
   quantity: number;
 
   @ManyToOne(() => User, (user) => user.cartItems, { onDelete: 'CASCADE' })

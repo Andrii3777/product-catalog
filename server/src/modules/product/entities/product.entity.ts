@@ -13,8 +13,10 @@ import {
   OneToMany,
   JoinColumn,
   ManyToOne,
+  Unique,
 } from 'typeorm';
 import { User } from 'src/modules/user/entities/user.entity';
+import { IsNotEmpty, Min } from 'class-validator';
 
 @Entity('products')
 export class Product {
@@ -22,15 +24,18 @@ export class Product {
   id: string;
 
   @Column({ type: 'varchar', length: 255 })
+  @IsNotEmpty()
   title: string;
 
   @Column({ type: 'text', nullable: true })
+  @IsNotEmpty()
   description: string;
 
   @Column({ type: 'decimal', precision: 10, scale: 2 })
   price: number;
 
   @Column({ type: 'int', default: 0 })
+  @Min(0)
   views: number;
 
   @CreateDateColumn({ name: 'created_at' })
@@ -77,6 +82,7 @@ export class RecommendedProduct {
 }
 
 @Entity('viewed_products')
+@Unique(['user', 'product'])
 export class ViewedProduct {
   @PrimaryGeneratedColumn('uuid')
   id: string;

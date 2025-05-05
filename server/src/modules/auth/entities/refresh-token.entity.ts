@@ -7,6 +7,7 @@ import {
   CreateDateColumn,
 } from 'typeorm';
 import { User } from '../../user/entities/user.entity';
+import { IsNotEmpty } from 'class-validator';
 
 @Entity('refresh_tokens')
 export class RefreshToken {
@@ -14,6 +15,7 @@ export class RefreshToken {
   id: string;
 
   @Column({ name: 'refresh_token', type: 'text', unique: true })
+  @IsNotEmpty()
   refreshToken: string;
 
   @ManyToOne(() => User, (user) => user.refreshTokens, { onDelete: 'CASCADE' })

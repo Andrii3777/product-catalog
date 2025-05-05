@@ -8,6 +8,7 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
+import { Min, Max, IsNotEmpty } from 'class-validator';
 
 @Entity('feedback')
 export class Feedback {
@@ -15,9 +16,12 @@ export class Feedback {
   id: string;
 
   @Column({ type: 'smallint', nullable: true })
+  @Min(1)
+  @Max(5)
   rating: number;
 
   @Column({ type: 'text' })
+  @IsNotEmpty()
   message: string;
 
   @ManyToOne(() => User, (user) => user.feedbacks, { onDelete: 'CASCADE' })

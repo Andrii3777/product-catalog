@@ -9,6 +9,7 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
+import { IsNotEmpty } from 'class-validator';
 
 @Entity('orders')
 export class Order {
@@ -16,6 +17,7 @@ export class Order {
   id: string;
 
   @Column({ name: 'delivery_address', type: 'text' })
+  @IsNotEmpty()
   deliveryAddress: string;
 
   @Column({ name: 'contact_phone', type: 'varchar', length: 20 })
@@ -44,6 +46,7 @@ export class OrderItem {
   id: string;
 
   @Column({ name: 'product_title', type: 'varchar', length: 255 })
+  @IsNotEmpty()
   productTitle: string;
 
   @Column({ name: 'product_price', type: 'decimal', precision: 10, scale: 2 })

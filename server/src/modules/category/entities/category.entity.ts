@@ -1,3 +1,4 @@
+import { IsNotEmpty } from 'class-validator';
 import { Product } from '../../product/entities/product.entity';
 import {
   Entity,
@@ -17,22 +18,23 @@ export class Category {
   id: string;
 
   @Column({ type: 'varchar', length: 255 })
+  @IsNotEmpty()
   name: string;
 
   @ManyToOne(() => Category, (category) => category.children, {
     onDelete: 'SET NULL',
   })
   @JoinColumn({ name: 'parent_id' })
-  parent: Category;
+  parent: Category | null;
+
+  @OneToMany(() => Category, (category) => category.parent)
+  children: Category[];
 
   @CreateDateColumn({
     name: 'created_at',
     type: 'timestamp with time zone',
   })
   createdAt: Date;
-
-  @OneToMany(() => Category, (category) => category.parent)
-  children: Category[];
 
   @ManyToMany(() => Product, (product) => product.categories)
   @JoinTable({

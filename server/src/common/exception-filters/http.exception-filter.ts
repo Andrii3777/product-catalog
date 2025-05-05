@@ -15,6 +15,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
   constructor() {}
 
   catch(exception: HttpException, host: ArgumentsHost) {
+    console.error('Error: ', exception);
+
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();

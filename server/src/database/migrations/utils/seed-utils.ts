@@ -1,9 +1,14 @@
-import { QueryRunner } from 'typeorm';
+import { DeepPartial, QueryRunner, Repository, TreeRepository } from 'typeorm';
 import axios from 'axios';
 import { v4 as uuidv4 } from 'uuid';
 import * as bcrypt from 'bcrypt';
+import { Category } from 'src/modules/category/entities/category.entity';
+import { Feedback } from 'src/modules/feedback/entities/feedback.entity';
+import { Product } from 'src/modules/product/entities/product.entity';
+import { User } from 'src/modules/user/entities/user.entity';
+import { Image } from 'src/modules/image/entities/image.entity';
 
-interface Product {
+interface ProductInterface {
   id: number;
   title: string;
   description: string;
@@ -23,31 +28,40 @@ interface Review {
 
 export async function seedDatabase(queryRunner: QueryRunner): Promise<void> {
   try {
-    // 1. Fetch products data
+    // Get repositories
+    const userRepository = queryRunner.manager.getRepository(User);
+    const categoryRepository = queryRunner.manager.getTreeRepository(Category);
+    const productRepository = queryRunner.manager.getRepository(Product);
+    const imageRepository = queryRunner.manager.getRepository(Image);
+    const feedbackRepository = queryRunner.manager.getRepository(Feedback);
+
+    // 1. Get products data
     const products = await fetchProductsData();
 
-    // 2. Seed users from reviews
-    const usersMap = await seedUsersFromReviews(queryRunner, products);
+    // 2. Create users from reviews
+    const usersMap = await seedUsersFromReviews(userRepository, products);
 
-    // 3. Seed categories
-    const categoriesMap = await seedCategories(queryRunner, products);
+    // 3. Create categories with Nested Set
+    const categoriesMap = await seedCategories(categoryRepository, products);
 
-    // 4. Seed products and relations
+    // 4. Create products and relations
     const productsMap = await seedProductsAndRelations(
-      queryRunner,
+      productRepository,
+      imageRepository,
+      categoryRepository,
       products,
       categoriesMap,
     );
 
-    // 5. Seed feedback
-    await seedFeedback(queryRunner, products, productsMap, usersMap);
+    // 5. Create feedback
+    await seedFeedback(feedbackRepository, products, productsMap, usersMap);
   } catch (error) {
     console.error('Seed failed:', error);
     throw error;
   }
 }
 
-async function fetchProductsData(): Promise<Product[]> {
+async function fetchProductsData(): Promise<ProductInterface[]> {
   const response = await axios.get('https://dummyjson.com/products?limit=100');
   if (!response.data?.products) {
     throw new Error('Invalid products data structure');
@@ -56,8 +70,8 @@ async function fetchProductsData(): Promise<Product[]> {
 }
 
 async function seedUsersFromReviews(
-  queryRunner: QueryRunner,
-  products: Product[],
+  userRepository: Repository<User>,
+  products: ProductInterface[],
 ): Promise<Map<string, string>> {
   const usersMap = new Map<string, string>();
   const allReviews = products.flatMap((p) => p.reviews || []);
@@ -67,80 +81,97 @@ async function seedUsersFromReviews(
     const review = allReviews.find((r) => r.reviewerEmail === email);
     if (!review) continue;
 
-    const userId = uuidv4();
-    const passwordHash = await bcrypt.hash('password123', 10);
+    const user = userRepository.create({
+      id: uuidv4(),
+      name: review.reviewerName,
+      email: email,
+      passwordHash: await bcrypt.hash('password123', 10),
+    });
 
-    await queryRunner.query(
-      `INSERT INTO users (id, name, email, password_hash, created_at)
-       VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)`,
-      [userId, review.reviewerName, email, passwordHash],
-    );
-
-    usersMap.set(email, userId);
+    await userRepository.save(user);
+    usersMap.set(email, user.id);
   }
 
   return usersMap;
 }
 
 async function seedCategories(
-  queryRunner: QueryRunner,
-  products: Product[],
+  categoryRepository: TreeRepository<Category>,
+  products: ProductInterface[],
 ): Promise<Map<string, string>> {
   const categoriesMap = new Map<string, string>();
   const uniqueCategories = [...new Set(products.map((p) => p.category))].filter(
     Boolean,
   );
 
-  for (const categoryName of uniqueCategories) {
-    const categoryId = uuidv4();
-    await queryRunner.query(
-      `INSERT INTO categories (id, name, parent_id, created_at)
-       VALUES ($1, $2, NULL, CURRENT_TIMESTAMP)`,
-      [categoryId, categoryName],
-    );
+  // Create one root category
+  const rootCategory = categoryRepository.create({
+    id: uuidv4(),
+    name: 'Root Category',
+    parent: null,
+  });
+  await categoryRepository.save(rootCategory);
 
-    categoriesMap.set(categoryName, categoryId);
+  // Create all other categories as children of root
+  for (const categoryName of uniqueCategories) {
+    const category = categoryRepository.create({
+      id: uuidv4(),
+      name: categoryName,
+      parent: rootCategory, // All categories will be children of root
+    });
+
+    await categoryRepository.save(category);
+    categoriesMap.set(categoryName, category.id);
   }
 
   return categoriesMap;
 }
 
 async function seedProductsAndRelations(
-  queryRunner: QueryRunner,
-  products: Product[],
+  productRepository: Repository<Product>,
+  imageRepository: Repository<Image>,
+  categoryRepository: TreeRepository<Category>,
+  products: ProductInterface[],
   categoriesMap: Map<string, string>,
 ): Promise<Map<number, string>> {
   const productsMap = new Map<number, string>();
 
   for (const product of products) {
-    const productId = uuidv4();
-    await queryRunner.query(
-      `INSERT INTO products (id, title, description, price, views, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
-      [productId, product.title, product.description, product.price],
-    );
+    // Create product
+    const newProduct = productRepository.create({
+      id: uuidv4(),
+      title: product.title,
+      description: product.description,
+      price: product.price,
+      views: 0,
+    });
 
-    productsMap.set(product.id, productId);
+    await productRepository.save(newProduct);
+    productsMap.set(product.id, newProduct.id);
 
-    // Link product to category
+    // Link to category
     if (product.category) {
       const categoryId = categoriesMap.get(product.category);
       if (categoryId) {
-        await queryRunner.query(
-          `INSERT INTO product_categories (product_id, category_id)
-           VALUES ($1, $2)`,
-          [productId, categoryId],
-        );
+        const category = await categoryRepository.findOne({
+          where: { id: categoryId },
+        });
+        if (category) {
+          newProduct.categories = [category];
+          await productRepository.save(newProduct);
+        }
       }
     }
 
-    // Add product images
+    // Add images
     if (product.images?.length) {
-      await queryRunner.query(
-        `INSERT INTO images (id, original_path, preview_path, file_size, product_id)
-         VALUES ($1, $2, NULL, NULL, $3)`,
-        [uuidv4(), product.images[0], productId],
-      );
+      const image = imageRepository.create({
+        id: uuidv4(),
+        originalPath: product.images[0],
+        product: newProduct,
+      });
+
+      await imageRepository.save(image);
     }
   }
 
@@ -148,11 +179,13 @@ async function seedProductsAndRelations(
 }
 
 async function seedFeedback(
-  queryRunner: QueryRunner,
-  products: Product[],
+  feedbackRepository: Repository<Feedback>,
+  products: ProductInterface[],
   productsMap: Map<number, string>,
   usersMap: Map<string, string>,
 ): Promise<void> {
+  const feedbacks: DeepPartial<Feedback>[] = [];
+
   for (const product of products) {
     const newProductId = productsMap.get(product.id);
     if (!newProductId || !product.reviews?.length) continue;
@@ -161,18 +194,14 @@ async function seedFeedback(
       const userId = usersMap.get(review.reviewerEmail);
       if (!userId) continue;
 
-      await queryRunner.query(
-        `INSERT INTO feedback (id, rating, message, user_id, product_id, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [
-          uuidv4(),
-          review.rating,
-          review.comment,
-          userId,
-          newProductId,
-          new Date(review.date).toISOString(),
-        ],
-      );
+      feedbacks.push({
+        rating: review.rating,
+        message: review.comment,
+        user: { id: userId },
+        product: { id: newProductId },
+      });
     }
   }
+
+  await feedbackRepository.save(feedbacks);
 }

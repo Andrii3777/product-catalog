@@ -15,6 +15,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
   constructor() {}
 
   catch(exception: unknown, host: ArgumentsHost) {
+    console.error('Error: ', exception);
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();

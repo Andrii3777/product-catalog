@@ -5,14 +5,15 @@ import {
   PrimaryGeneratedColumn,
   Column,
   CreateDateColumn,
-  ManyToOne,
-  OneToMany,
   ManyToMany,
   JoinTable,
-  JoinColumn,
+  Tree,
+  TreeChildren,
+  TreeParent,
 } from 'typeorm';
 
 @Entity('categories')
+@Tree('nested-set')
 export class Category {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -21,14 +22,11 @@ export class Category {
   @IsNotEmpty()
   name: string;
 
-  @ManyToOne(() => Category, (category) => category.children, {
-    onDelete: 'SET NULL',
-  })
-  @JoinColumn({ name: 'parent_id' })
-  parent: Category | null;
-
-  @OneToMany(() => Category, (category) => category.parent)
+  @TreeChildren()
   children: Category[];
+
+  @TreeParent()
+  parent: Category | null;
 
   @CreateDateColumn({
     name: 'created_at',

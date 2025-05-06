@@ -68,7 +68,7 @@ $ npm run start:prod
 
 # generate migrations
 
-$ npm run migration:generate --name=CreateUserTables
+$ npm run migration:generate --name=CreateTables
 
 # run migrations
 

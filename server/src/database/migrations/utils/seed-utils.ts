@@ -7,6 +7,9 @@ import { Feedback } from 'src/modules/feedback/entities/feedback.entity';
 import { Product } from 'src/modules/product/entities/product.entity';
 import { User } from 'src/modules/user/entities/user.entity';
 import { Image } from 'src/modules/image/entities/image.entity';
+import * as sharp from 'sharp';
+import * as fs from 'fs/promises';
+import * as path from 'path';
 
 interface ProductInterface {
   id: number;
@@ -163,15 +166,50 @@ async function seedProductsAndRelations(
       }
     }
 
+    const uploadsDir = path.join(__dirname, '..', '..', 'uploads');
+    const originalsDir = path.join(uploadsDir, 'originals');
+    const previewsDir = path.join(uploadsDir, 'previews');
+
+    await fs.mkdir(originalsDir, { recursive: true });
+    await fs.mkdir(previewsDir, { recursive: true });
+
     // Add images
     if (product.images?.length) {
-      const image = imageRepository.create({
-        id: uuidv4(),
-        originalPath: product.images[0],
-        product: newProduct,
-      });
+      const imageUrl = product.images[0];
+      const imageId = uuidv4();
 
-      await imageRepository.save(image);
+      try {
+        const response = await axios.get(imageUrl, {
+          responseType: 'arraybuffer',
+        });
+        const buffer = Buffer.from(response.data);
+
+        const originalFilename = `${imageId}.webp`;
+        const previewFilename = `${imageId}-preview.webp`;
+
+        const originalPath = path.join(originalsDir, originalFilename);
+        const previewPath = path.join(previewsDir, previewFilename);
+
+        // Save the original image
+        await fs.writeFile(originalPath, buffer);
+
+        // Create and save the preview
+        await sharp(buffer)
+          .resize(300, 300, { fit: 'cover' })
+          .toFile(previewPath);
+
+        const image = imageRepository.create({
+          id: imageId,
+          originalPath: originalFilename,
+          previewPath: previewFilename,
+          fileSize: buffer.byteLength,
+          product: newProduct,
+        });
+
+        await imageRepository.save(image);
+      } catch (error) {
+        console.error(`Error loading image: ${imageUrl}`, error.message);
+      }
     }
   }
 

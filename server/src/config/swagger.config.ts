@@ -6,13 +6,14 @@ export function setupSwagger(app: INestApplication): void {
     .setTitle('NestJS Template Project')
     .setDescription('NestJS Template Project Description')
     .setVersion('1.0')
-    .addBearerAuth()
+    .addCookieAuth('accessToken')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, document, {
     swaggerOptions: {
       persistAuthorization: true,
+      withCredentials: true,
     },
   });
 }

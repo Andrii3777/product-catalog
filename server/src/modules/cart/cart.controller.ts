@@ -13,11 +13,12 @@ import { CartService } from './cart.service';
 import { AddToCartDto } from './dto/add-to-cart.dto';
 import { UpdateCartItemsDto } from './dto/update-cart-item.dto';
 import { AuthGuard } from '../auth/guards/auth.guard';
-import { ApiBody, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiCookieAuth, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ResponseDto, formatResponse } from '../../utils/response.util';
 
 @ApiTags('Cart')
+@ApiCookieAuth()
 @UseGuards(AuthGuard)
 @Controller('cart')
 export class CartController {

@@ -20,7 +20,6 @@ export class ProductController {
   constructor(private readonly productService: ProductService) {}
 
   @Get()
-  @UsePipes(new ValidationPipe({ transform: true }))
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Products retrieved successfully',

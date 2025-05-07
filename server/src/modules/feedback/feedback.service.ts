@@ -1,26 +1,84 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Feedback } from './entities/feedback.entity';
+import { Product } from '../product/entities/product.entity';
+import { User } from '../user/entities/user.entity';
 import { CreateFeedbackDto } from './dto/create-feedback.dto';
-import { UpdateFeedbackDto } from './dto/update-feedback.dto';
+import { PaginationDto } from '../utils/dto/pagination.dto';
 
 @Injectable()
 export class FeedbackService {
-  create(createFeedbackDto: CreateFeedbackDto) {
-    return 'This action adds a new feedback';
+  constructor(
+    @InjectRepository(Feedback)
+    private readonly feedbackRepository: Repository<Feedback>,
+    @InjectRepository(Product)
+    private readonly productRepository: Repository<Product>,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
+  ) {}
+
+  /**
+   * Creates a new feedback for a product
+   * @param userId - ID of the user leaving feedback
+   * @param dto - Feedback creation data
+   * @returns The created feedback
+   */
+  async createFeedback(userId: string, dto: CreateFeedbackDto) {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const product = await this.productRepository.findOne({
+      where: { id: dto.productId },
+    });
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+
+    const feedback = this.feedbackRepository.create({
+      rating: dto.rating,
+      message: dto.message,
+      user,
+      product,
+    });
+
+    return this.feedbackRepository.save(feedback);
   }
 
-  findAll() {
-    return `This action returns all feedback`;
-  }
+  /**
+   * Gets paginated feedbacks for a specific product
+   * @param productId - ID of the product
+   * @param pagination - Pagination parameters (page, limit)
+   * @returns Paginated feedbacks for the product
+   */
+  async getProductFeedbacks(productId: string, pagination: PaginationDto) {
+    const product = await this.productRepository.findOne({
+      where: { id: productId },
+    });
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
 
-  findOne(id: number) {
-    return `This action returns a #${id} feedback`;
-  }
+    const { page, limit } = pagination;
 
-  update(id: number, updateFeedbackDto: UpdateFeedbackDto) {
-    return `This action updates a #${id} feedback`;
-  }
+    const [feedbacks, total] = await this.feedbackRepository.findAndCount({
+      where: { product: { id: productId } },
+      relations: ['user'],
+      order: { createdAt: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
 
-  remove(id: number) {
-    return `This action removes a #${id} feedback`;
+    return {
+      data: feedbacks,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 }

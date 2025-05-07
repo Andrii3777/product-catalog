@@ -3,7 +3,6 @@ import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/exception-filters/http.exception-filter';
 import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { setupSwagger } from './config/swagger.config';
 import * as cookieParser from 'cookie-parser';
 import { AllExceptionsFilter } from './common/exception-filters/all.exceptions-filter';
@@ -20,6 +19,10 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       disableErrorMessages: false, // Set to true in production
+      transform: true,
+      transformOptions: {
+        enableImplicitConversion: true,
+      },
     }),
   );
 

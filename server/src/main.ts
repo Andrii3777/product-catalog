@@ -11,6 +11,9 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);
 
+  const apiBasePath = configService.get<string>('apiBasePath');
+  app.setGlobalPrefix(apiBasePath);
+
   app.use(cookieParser());
 
   // Apply global pipes for validation
@@ -38,14 +41,22 @@ async function bootstrap() {
   });
 
   const port = configService.get<number>('port') || 3000;
+
   await app.listen(port);
 
   console.log('\x1b[36m%s\x1b[0m', '🚀 Server is running!');
   console.log(
     '\x1b[33m%s\x1b[0m',
-    `🌐 API Documentation: http://localhost:${port}/api`,
+    `🌐 API Documentation: http://localhost:${port}${apiBasePath}/api-docs`,
   );
-  console.log('\x1b[32m%s\x1b[0m', `🌍 Application: http://localhost:${port}`);
+  console.log(
+    '\x1b[32m%s\x1b[0m',
+    `🌍 Application: http://localhost:${port}${apiBasePath}`,
+  );
+  console.log(
+    '\x1b[33m%s\x1b[0m',
+    `🖼️  Images: http://localhost:${port}/uploads/originals/0a526c3b-3d2d-4790-bb8a-885e1db83b58.webp`,
+  );
 }
 
 bootstrap();

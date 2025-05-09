@@ -166,7 +166,7 @@ async function seedProductsAndRelations(
       }
     }
 
-    const uploadsDir = path.join(__dirname, '..', '..', 'uploads');
+    const uploadsDir = path.join(process.cwd(), 'uploads');
     const originalsDir = path.join(uploadsDir, 'originals');
     const previewsDir = path.join(uploadsDir, 'previews');
 

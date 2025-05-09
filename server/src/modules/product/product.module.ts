@@ -5,9 +5,13 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Category } from '../category/entities/category.entity';
 import { Product } from './entities/product.entity';
 import { ViewedProduct } from './entities/product.entity';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Category, Product, ViewedProduct])],
+  imports: [
+    TypeOrmModule.forFeature([Category, Product, ViewedProduct]),
+    AuthModule,
+  ],
   controllers: [ProductController],
   providers: [ProductService],
   exports: [ProductService],

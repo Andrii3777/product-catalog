@@ -6,6 +6,8 @@ import {
   Query,
   UsePipes,
   ValidationPipe,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import { ProductService } from './product.service';
 import { ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
@@ -13,6 +15,9 @@ import { ResponseDto, formatResponse } from '../../utils/response.util';
 import { CategoryProductsQueryDto } from './dto/category-products-query.dto';
 import { SearchQueryDto, PopularQueryDto } from './dto/product-query.dto';
 import { PaginationDto } from '../utils/dto/pagination.dto';
+import { AuthGuard } from '../auth/guards/auth.guard';
+import { Request } from 'express';
+import { OptionalAuthGuard } from '../auth/guards/optional-auth.guard';
 
 @ApiTags('Products')
 @Controller('products')
@@ -68,7 +73,32 @@ export class ProductController {
     );
   }
 
+  @Get('recently-viewed')
+  @UseGuards(AuthGuard)
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Recently viewed products retrieved successfully',
+  })
+  async getRecentlyViewedProducts(
+    @Req() req: Request,
+    @Query() query: PaginationDto,
+  ): Promise<ResponseDto> {
+    console.log('req.user?.id', req.user?.id);
+
+    const products = await this.productService.getRecentlyViewedProducts(
+      req.user?.id,
+      query.limit,
+    );
+    return formatResponse(
+      true,
+      HttpStatus.OK,
+      'Recently viewed products retrieved successfully',
+      products,
+    );
+  }
+
   @Get(':id')
+  @UseGuards(OptionalAuthGuard)
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Product retrieved successfully',
@@ -77,8 +107,11 @@ export class ProductController {
     status: HttpStatus.NOT_FOUND,
     description: 'Product not found',
   })
-  async getProductById(@Param('id') id: string): Promise<ResponseDto> {
-    const product = await this.productService.getProductById(id);
+  async getProductById(
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<ResponseDto> {
+    const product = await this.productService.getProductById(id, req.user?.id);
     return formatResponse(
       true,
       HttpStatus.OK,

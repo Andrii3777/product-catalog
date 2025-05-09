@@ -10,6 +10,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { UserModule } from '../user/user.module';
 import { TokenService } from './token.service';
 import { AuthController } from './auth.controller';
+import { OptionalAuthGuard } from './guards/optional-auth.guard';
 
 @Module({
   imports: [
@@ -28,8 +29,14 @@ import { AuthController } from './auth.controller';
     }),
     forwardRef(() => UserModule),
   ],
-  providers: [AuthService, TokenService, AuthGuard, JwtStrategy],
+  providers: [
+    AuthService,
+    TokenService,
+    AuthGuard,
+    OptionalAuthGuard,
+    JwtStrategy,
+  ],
   controllers: [AuthController],
-  exports: [AuthService, AuthGuard, TokenService],
+  exports: [AuthService, AuthGuard, OptionalAuthGuard, TokenService],
 })
 export class AuthModule {}

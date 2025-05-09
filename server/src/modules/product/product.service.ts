@@ -3,7 +3,7 @@ import { CategoryProductsFilters } from './dto/category-products-query.dto';
 import { Category } from '../category/entities/category.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { TreeRepository, Repository } from 'typeorm';
-import { Product } from './entities/product.entity';
+import { Product, ViewedProduct } from './entities/product.entity';
 import { SearchQueryDto, PopularQueryDto } from './dto/product-query.dto';
 import { PaginationDto } from '../utils/dto/pagination.dto';
 import { subDays, subMonths, subYears } from 'date-fns';
@@ -15,6 +15,8 @@ export class ProductService {
     private readonly categoryRepository: TreeRepository<Category>,
     @InjectRepository(Product)
     private readonly productRepository: Repository<Product>,
+    @InjectRepository(ViewedProduct)
+    private readonly viewedProductRepository: Repository<ViewedProduct>,
   ) {}
 
   async getAllProducts(query: PaginationDto) {
@@ -108,7 +110,8 @@ export class ProductService {
     };
   }
 
-  async getProductById(id: string) {
+  async getProductById(id: string, userId?: string) {
+    console.log('userId: ', userId);
     const product = await this.productRepository.findOne({
       where: { id },
       relations: ['categories', 'images', 'feedbacks'],
@@ -122,7 +125,59 @@ export class ProductService {
       views: product.views + 1,
     });
 
+    if (userId) {
+      await this.addToViewedProducts(userId, product.id);
+    }
+
     return product;
+  }
+
+  private async addToViewedProducts(userId: string, productId: string) {
+    const existing = await this.viewedProductRepository.findOne({
+      where: { user: { id: userId }, product: { id: productId } },
+    });
+
+    if (existing) {
+      // Update the view time if the record already exists
+      await this.viewedProductRepository.update(existing.id, {
+        viewedAt: new Date(),
+      });
+    } else {
+      await this.viewedProductRepository.save({
+        user: { id: userId },
+        product: { id: productId },
+      });
+
+      // Check the limit and delete old records if necessary
+      await this.enforceViewedProductsLimit(userId);
+    }
+  }
+
+  private async enforceViewedProductsLimit(userId: string, limit = 10) {
+    const count = await this.viewedProductRepository.count({
+      where: { user: { id: userId } },
+    });
+
+    if (count > limit) {
+      // Find the oldest records above the limit
+      const oldest = await this.viewedProductRepository.find({
+        where: { user: { id: userId } },
+        order: { viewedAt: 'ASC' },
+        take: count - limit,
+      });
+
+      // delete them
+      await this.viewedProductRepository.remove(oldest);
+    }
+  }
+
+  async getRecentlyViewedProducts(userId: string, limit = 10) {
+    return this.viewedProductRepository.find({
+      where: { user: { id: userId } },
+      relations: ['product', 'product.images'],
+      order: { viewedAt: 'DESC' },
+      take: limit,
+    });
   }
 
   async getCategoryProducts(

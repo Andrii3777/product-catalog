@@ -28,6 +28,13 @@ export class User {
   @Column({ name: 'password_hash', type: 'text' })
   passwordHash: string;
 
+  @Column({
+    type: 'enum',
+    enum: ['USER', 'ADMIN'],
+    default: 'USER',
+  })
+  role: 'USER' | 'ADMIN';
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

@@ -6,7 +6,6 @@ import { RefreshToken } from './entities/refresh-token.entity';
 import { User } from '../user/entities/user.entity';
 import { JwtPayload } from './interfaces/jwt-payload.interface';
 import { Tokens } from './interfaces/tokens.interface';
-import { FindOptionsWhere } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
@@ -19,7 +18,11 @@ export class TokenService {
   ) {}
 
   async generateTokens(user: User): Promise<Tokens> {
-    const payload: JwtPayload = { id: user.id, email: user.email };
+    const payload: JwtPayload = {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+    };
 
     const accessToken = this.jwtService.sign(payload);
     const refreshToken = this.jwtService.sign(payload, {
@@ -74,7 +77,11 @@ export class TokenService {
       throw new UnauthorizedException('Refresh token is not valid');
     }
 
-    const user = { id: userData.id, email: userData.email } as User;
+    const user = {
+      id: userData.id,
+      email: userData.email,
+      role: userData.role,
+    } as User;
     const tokens = await this.generateTokens(user);
 
     await this.saveRefreshToken(user.id, tokens.refreshToken);

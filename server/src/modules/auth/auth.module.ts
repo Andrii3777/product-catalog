@@ -11,6 +11,7 @@ import { UserModule } from '../user/user.module';
 import { TokenService } from './token.service';
 import { AuthController } from './auth.controller';
 import { OptionalAuthGuard } from './guards/optional-auth.guard';
+import { AdminGuard } from './guards/admin.guard';
 
 @Module({
   imports: [
@@ -34,9 +35,16 @@ import { OptionalAuthGuard } from './guards/optional-auth.guard';
     TokenService,
     AuthGuard,
     OptionalAuthGuard,
+    AdminGuard,
     JwtStrategy,
   ],
   controllers: [AuthController],
-  exports: [AuthService, AuthGuard, OptionalAuthGuard, TokenService],
+  exports: [
+    AuthService,
+    AuthGuard,
+    OptionalAuthGuard,
+    AdminGuard,
+    TokenService,
+  ],
 })
 export class AuthModule {}

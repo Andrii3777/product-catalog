@@ -7,7 +7,6 @@ import configuration from './config/configuration';
 import { PostgresModule } from './database/postgres/postgres.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CartModule } from './modules/cart/cart.module';
-import { AdminModule } from './modules/admin/admin.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { OrderModule } from './modules/order/order.module';
 import { ProductModule } from './modules/product/product.module';
@@ -32,7 +31,6 @@ import { ServeStaticModule } from '@nestjs/serve-static';
     PostgresModule,
     AuthModule,
     CartModule,
-    AdminModule,
     FeedbackModule,
     OrderModule,
     ProductModule,

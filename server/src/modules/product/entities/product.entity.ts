@@ -38,6 +38,9 @@ export class Product {
   @Min(0)
   views: number;
 
+  @Column({ name: 'is_recommended', type: 'boolean', default: false })
+  isRecommended: boolean;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
@@ -50,9 +53,6 @@ export class Product {
   @OneToMany(() => Image, (image) => image.product)
   images: Image[];
 
-  @OneToMany(() => RecommendedProduct, (recommended) => recommended.product)
-  recommended: RecommendedProduct[];
-
   @OneToMany(() => ViewedProduct, (viewed) => viewed.product)
   viewedBy: ViewedProduct[];
 
@@ -64,21 +64,6 @@ export class Product {
 
   @OneToMany(() => Feedback, (feedback) => feedback.product)
   feedbacks: Feedback[];
-}
-
-@Entity('recommended_products')
-export class RecommendedProduct {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
-  @CreateDateColumn({ name: 'created_at' })
-  createdAt: Date;
-
-  @ManyToOne(() => Product, (product) => product.recommended, {
-    onDelete: 'CASCADE',
-  })
-  @JoinColumn({ name: 'product_id' })
-  product: Product;
 }
 
 @Entity('viewed_products')

@@ -20,7 +20,7 @@ export class Order {
   @IsNotEmpty()
   deliveryAddress: string;
 
-  @Column({ name: 'contact_phone', type: 'varchar', length: 20 })
+  @Column({ name: 'contact_phone', type: 'varchar', default: false })
   contactPhone: string;
 
   @Column({

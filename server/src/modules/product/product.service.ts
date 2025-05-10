@@ -7,6 +7,8 @@ import { Product, ViewedProduct } from './entities/product.entity';
 import { SearchQueryDto, PopularQueryDto } from './dto/product-query.dto';
 import { PaginationDto } from '../utils/dto/pagination.dto';
 import { subDays, subMonths, subYears } from 'date-fns';
+import { UpdateProductDto } from './dto/update-product.dto';
+import { CreateProductDto } from './dto/create-product.dto';
 
 @Injectable()
 export class ProductService {
@@ -251,5 +253,99 @@ export class ProductService {
     }
 
     return ids;
+  }
+
+  async createProduct(createProductDto: CreateProductDto): Promise<Product> {
+    const { title, description, price, categoryId } = createProductDto;
+
+    const product = this.productRepository.create({
+      title,
+      description,
+      price,
+      views: 0,
+      isRecommended: false,
+    });
+
+    if (categoryId) {
+      const category = await this.categoryRepository.findOne({
+        where: { id: categoryId },
+      });
+      if (!category) {
+        throw new NotFoundException('Category not found');
+      }
+      product.categories = [category];
+    }
+
+    return this.productRepository.save(product);
+  }
+
+  async updateProduct(
+    id: string,
+    updateProductDto: UpdateProductDto,
+  ): Promise<Product> {
+    const product = await this.productRepository.findOne({ where: { id } });
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+
+    if (updateProductDto.categoryId) {
+      const category = await this.categoryRepository.findOne({
+        where: { id: updateProductDto.categoryId },
+      });
+      if (!category) {
+        throw new NotFoundException('Category not found');
+      }
+      product.categories = [category];
+    }
+
+    Object.assign(product, updateProductDto);
+    return this.productRepository.save(product);
+  }
+
+  async deleteProduct(id: string): Promise<void> {
+    const product = await this.productRepository.findOne({ where: { id } });
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+    await this.productRepository.remove(product);
+  }
+
+  async addToRecommended(id: string): Promise<Product> {
+    const product = await this.productRepository.findOne({ where: { id } });
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+    product.isRecommended = true;
+    return this.productRepository.save(product);
+  }
+
+  async removeFromRecommended(id: string): Promise<Product> {
+    const product = await this.productRepository.findOne({ where: { id } });
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+    product.isRecommended = false;
+    return this.productRepository.save(product);
+  }
+
+  async getRecommendedProducts(query: PaginationDto) {
+    const { page, limit } = query;
+
+    const [products, total] = await this.productRepository.findAndCount({
+      where: { isRecommended: true },
+      skip: (page - 1) * limit,
+      take: limit,
+      relations: ['categories', 'images'],
+    });
+
+    return {
+      data: products,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 }

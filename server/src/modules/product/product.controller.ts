@@ -97,6 +97,23 @@ export class ProductController {
     );
   }
 
+  @Get('recommended')
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Recommended products retrieved successfully',
+  })
+  async getRecommendedProducts(
+    @Query() query: PaginationDto,
+  ): Promise<ResponseDto> {
+    const products = await this.productService.getRecommendedProducts(query);
+    return formatResponse(
+      true,
+      HttpStatus.OK,
+      'Recommended products retrieved successfully',
+      products,
+    );
+  }
+
   @Get(':id')
   @UseGuards(OptionalAuthGuard)
   @ApiResponse({

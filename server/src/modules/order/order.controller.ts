@@ -36,10 +36,7 @@ export class OrderController {
     @Req() req: Request,
     @Body() dto: CreateOrderDto,
   ): Promise<ResponseDto> {
-    const order = await this.orderService.createOrderFromCartItem(
-      req.user.id,
-      dto,
-    );
+    const order = await this.orderService.createOrder(req.user.id, dto);
     return formatResponse(
       true,
       HttpStatus.CREATED,

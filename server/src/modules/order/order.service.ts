@@ -4,7 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Order } from './entities/order.entity';
 import { OrderItem } from './entities/order.entity';
 import { CartItem } from '../cart/entities/cart.entity';
@@ -26,21 +26,24 @@ export class OrderService {
     private readonly userRepository: Repository<User>,
   ) {}
 
-  async createOrderFromCartItem(userId: string, dto: CreateOrderDto) {
+  async createOrder(userId: string, dto: CreateOrderDto) {
     const user = await this.userRepository.findOne({ where: { id: userId } });
     if (!user) {
       throw new NotFoundException('User not found');
     }
 
-    const cartItem = await this.cartRepository.findOne({
-      where: { id: dto.cartItemId, user: { id: userId } },
+    // Get all cart items by their IDs
+    const cartItems = await this.cartRepository.find({
+      where: { id: In(dto.cartItemIds), user: { id: userId } },
       relations: ['product'],
     });
 
-    if (!cartItem) {
-      throw new NotFoundException('Cart item not found');
+    // Check if all requested cart items were found
+    if (cartItems.length !== dto.cartItemIds.length) {
+      throw new NotFoundException('One or more cart items not found');
     }
 
+    // Create new order
     const order = this.orderRepository.create({
       deliveryAddress: dto.deliveryAddress,
       contactPhone: dto.contactPhone,
@@ -48,20 +51,27 @@ export class OrderService {
       user,
     });
 
-    const itemTotal = cartItem.product.price * cartItem.quantity;
-    const orderItem = this.orderItemRepository.create({
-      productTitle: cartItem.product.title,
-      productPrice: cartItem.product.price,
-      quantity: cartItem.quantity,
-      totalPrice: itemTotal,
-      product: cartItem.product,
-      order,
+    // Save the order first to get its ID
+    const savedOrder = await this.orderRepository.save(order);
+
+    // Create order items for each cart item
+    const orderItems = cartItems.map((cartItem) => {
+      const itemTotal = cartItem.product.price * cartItem.quantity;
+      return this.orderItemRepository.create({
+        productTitle: cartItem.product.title,
+        productPrice: cartItem.product.price,
+        quantity: cartItem.quantity,
+        totalPrice: itemTotal,
+        product: cartItem.product,
+        order: savedOrder,
+      });
     });
 
-    const savedOrder = await this.orderRepository.save(order);
-    orderItem.order = savedOrder;
-    await this.orderItemRepository.save(orderItem);
-    await this.cartRepository.remove(cartItem);
+    // Save all order items
+    await this.orderItemRepository.save(orderItems);
+
+    // Remove all cart items
+    await this.cartRepository.remove(cartItems);
 
     return savedOrder;
   }

@@ -10,6 +10,7 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { IsNotEmpty } from 'class-validator';
+import { OrderStatus } from './order-status.enum';
 
 @Entity('orders')
 export class Order {
@@ -24,10 +25,11 @@ export class Order {
   contactPhone: string;
 
   @Column({
-    type: 'text',
-    default: 'pending',
+    type: 'enum',
+    enum: OrderStatus,
+    default: OrderStatus.PENDING,
   })
-  status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled';
+  status: OrderStatus;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;

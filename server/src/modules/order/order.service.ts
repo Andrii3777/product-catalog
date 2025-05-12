@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Order } from './entities/order.entity';
@@ -6,6 +10,8 @@ import { OrderItem } from './entities/order.entity';
 import { CartItem } from '../cart/entities/cart.entity';
 import { User } from '../user/entities/user.entity';
 import { CreateOrderDto } from './dto/create-order.dto';
+import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
+import { OrderStatus } from './entities/order-status.enum';
 
 @Injectable()
 export class OrderService {
@@ -20,19 +26,12 @@ export class OrderService {
     private readonly userRepository: Repository<User>,
   ) {}
 
-  /**
-   * Creates a new order for a single cart item
-   * @param userId - ID of the user placing the order
-   * @param dto - Order creation data
-   * @returns The created order
-   */
   async createOrderFromCartItem(userId: string, dto: CreateOrderDto) {
     const user = await this.userRepository.findOne({ where: { id: userId } });
     if (!user) {
       throw new NotFoundException('User not found');
     }
 
-    // Get specific cart item
     const cartItem = await this.cartRepository.findOne({
       where: { id: dto.cartItemId, user: { id: userId } },
       relations: ['product'],
@@ -42,11 +41,10 @@ export class OrderService {
       throw new NotFoundException('Cart item not found');
     }
 
-    // Create new order
     const order = this.orderRepository.create({
       deliveryAddress: dto.deliveryAddress,
       contactPhone: dto.contactPhone,
-      status: 'pending',
+      status: OrderStatus.PENDING,
       user,
     });
 
@@ -60,9 +58,7 @@ export class OrderService {
       order,
     });
 
-    // Save order and item in transaction
     const savedOrder = await this.orderRepository.save(order);
-    // Ensure orderItem has a reference to the saved order
     orderItem.order = savedOrder;
     await this.orderItemRepository.save(orderItem);
     await this.cartRepository.remove(cartItem);
@@ -70,12 +66,6 @@ export class OrderService {
     return savedOrder;
   }
 
-  /**
-   * Gets order details by ID (only for the authenticated user)
-   * @param userId - ID of the authenticated user
-   * @param orderId - ID of the order to retrieve
-   * @returns The requested order with items
-   */
   async getOrderById(userId: string, orderId: string) {
     const order = await this.orderRepository.findOne({
       where: { id: orderId, user: { id: userId } },
@@ -89,16 +79,46 @@ export class OrderService {
     return order;
   }
 
-  /**
-   * Gets all orders for the authenticated user
-   * @param userId - ID of the authenticated user
-   * @returns Array of user's orders
-   */
   async getUserOrders(userId: string) {
     return this.orderRepository.find({
       where: { user: { id: userId } },
       relations: ['items'],
       order: { createdAt: 'DESC' },
     });
+  }
+
+  async getAllOrders(): Promise<Order[]> {
+    return this.orderRepository.find({
+      relations: ['user', 'items', 'items.product'],
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  async getOrderByIdForAdmin(orderId: string): Promise<Order> {
+    const order = await this.orderRepository.findOne({
+      where: { id: orderId },
+      relations: ['user', 'items', 'items.product'],
+    });
+
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    return order;
+  }
+
+  async updateOrderStatus(
+    orderId: string,
+    status: OrderStatus,
+  ): Promise<Order> {
+    const order = await this.orderRepository.findOne({
+      where: { id: orderId },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+
+    order.status = status;
+    return this.orderRepository.save(order);
   }
 }

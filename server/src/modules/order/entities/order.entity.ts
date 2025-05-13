@@ -8,11 +8,15 @@ import {
   OneToMany,
   ManyToOne,
   JoinColumn,
+  Index,
 } from 'typeorm';
 import { IsNotEmpty } from 'class-validator';
 import { OrderStatus } from './order-status.enum';
 
 @Entity('orders')
+@Index(['user'])
+@Index(['createdAt'])
+@Index(['status'])
 export class Order {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -43,6 +47,8 @@ export class Order {
 }
 
 @Entity('order_items')
+@Index(['order'])
+@Index(['product'])
 export class OrderItem {
   @PrimaryGeneratedColumn('uuid')
   id: string;

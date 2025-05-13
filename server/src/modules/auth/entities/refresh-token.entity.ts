@@ -5,11 +5,13 @@ import {
   ManyToOne,
   JoinColumn,
   CreateDateColumn,
+  Index,
 } from 'typeorm';
 import { User } from '../../user/entities/user.entity';
 import { IsNotEmpty } from 'class-validator';
 
 @Entity('refresh_tokens')
+@Index(['user'])
 export class RefreshToken {
   @PrimaryGeneratedColumn('uuid')
   id: string;

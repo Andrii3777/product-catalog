@@ -14,11 +14,15 @@ import {
   JoinColumn,
   ManyToOne,
   Unique,
+  Index,
 } from 'typeorm';
 import { User } from 'src/modules/user/entities/user.entity';
 import { IsNotEmpty, Min } from 'class-validator';
 
 @Entity('products')
+@Index(['isRecommended'])
+@Index(['views'])
+@Index(['updatedAt'])
 export class Product {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -68,6 +72,9 @@ export class Product {
 
 @Entity('viewed_products')
 @Unique(['user', 'product'])
+@Index(['user'])
+@Index(['viewedAt'])
+@Index(['product'])
 export class ViewedProduct {
   @PrimaryGeneratedColumn('uuid')
   id: string;

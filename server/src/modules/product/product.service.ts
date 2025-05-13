@@ -41,7 +41,7 @@ export class ProductService {
     };
   }
 
-  async searchProducts(query: SearchQueryDto) {
+  /*   async searchProducts(query: SearchQueryDto) {
     const { page, limit, query: searchQuery } = query;
 
     const [products, total] = await this.productRepository
@@ -50,6 +50,31 @@ export class ProductService {
       .leftJoinAndSelect('product.images', 'images')
       .where('product.title ILIKE :query OR product.description ILIKE :query', {
         query: `%${searchQuery}%`,
+      })
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+
+    return {
+      data: products,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  } */
+
+  async searchProducts(query: SearchQueryDto) {
+    const { page, limit, query: searchQuery } = query;
+
+    const [products, total] = await this.productRepository
+      .createQueryBuilder('product')
+      .leftJoinAndSelect('product.categories', 'category')
+      .leftJoinAndSelect('product.images', 'images')
+      .where('product.search_vector @@ to_tsquery(:query)', {
+        query: `(${searchQuery.replace(/\s+/g, ' | ')})`,
       })
       .skip((page - 1) * limit)
       .take(limit)

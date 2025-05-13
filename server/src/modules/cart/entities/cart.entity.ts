@@ -8,11 +8,14 @@ import {
   CreateDateColumn,
   JoinColumn,
   Unique,
+  Index,
 } from 'typeorm';
 import { Min } from 'class-validator';
 
 @Entity('cart_items')
 @Unique(['user', 'product'])
+@Index(['user'])
+@Index(['product'])
 export class CartItem {
   @PrimaryGeneratedColumn('uuid')
   id: string;

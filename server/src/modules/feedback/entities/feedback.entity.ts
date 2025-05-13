@@ -7,10 +7,14 @@ import {
   CreateDateColumn,
   ManyToOne,
   JoinColumn,
+  Index,
 } from 'typeorm';
 import { Min, Max, IsNotEmpty } from 'class-validator';
 
 @Entity('feedback')
+@Index(['product'])
+@Index(['createdAt'])
+@Index(['user'])
 export class Feedback {
   @PrimaryGeneratedColumn('uuid')
   id: string;

@@ -6,9 +6,11 @@ import {
   Column,
   ManyToOne,
   JoinColumn,
+  Index,
 } from 'typeorm';
 
 @Entity('images')
+@Index(['product'])
 export class Image {
   @PrimaryGeneratedColumn('uuid')
   id: string;

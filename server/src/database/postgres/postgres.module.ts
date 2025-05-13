@@ -16,7 +16,7 @@ import { join } from 'path';
         password: configService.getOrThrow<string>('postgres.password'),
         database: configService.getOrThrow<string>('postgres.database'),
         autoLoadEntities: true,
-        synchronize: true, // Set to false in production
+        synchronize: false, // Set to false in production
         entities: [
           join(__dirname, '../../modules/**/entities/*.entity{.ts,.js}'),
         ],

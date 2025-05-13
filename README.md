@@ -102,6 +102,8 @@ This section provides an overview of the database structure, including the table
 
 ### Tables
 
+[Database structure](db-structure.png)
+
 #### 1. `users`
 
 Stores user account information, including authentication and role details.

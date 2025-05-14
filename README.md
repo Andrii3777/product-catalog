@@ -148,16 +148,27 @@ Stores refresh tokens for JWT authentication.
 
 Stores product information for the e-commerce platform.
 
-| Field            | Type          | Constraints                         | Description                    |
-| ---------------- | ------------- | ----------------------------------- | ------------------------------ |
-| `id`             | UUID          | PRIMARY KEY                         | Unique product identifier      |
-| `title`          | VARCHAR(255)  | NOT NULL                            | Product title                  |
-| `description`    | TEXT          | NOT NULL                            | Product description            |
-| `price`          | DECIMAL(10,2) | NOT NULL                            | Product price                  |
-| `views`          | INTEGER       | NOT NULL, DEFAULT 0, MIN 0          | Number of views                |
-| `is_recommended` | BOOLEAN       | NOT NULL, DEFAULT FALSE             | Whether product is recommended |
-| `created_at`     | TIMESTAMP     | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Creation timestamp             |
-| `updated_at`     | TIMESTAMP     | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Last update timestamp          |
+| Field            | Type          | Constraints                         | Description                                      |
+| ---------------- | ------------- | ----------------------------------- | ------------------------------------------------ |
+| `id`             | UUID          | PRIMARY KEY                         | Unique product identifier                        |
+| `title`          | VARCHAR(255)  | NOT NULL                            | Product title                                    |
+| `description`    | TEXT          | NOT NULL                            | Product description                              |
+| `price`          | DECIMAL(10,2) | NOT NULL                            | Product price                                    |
+| `views`          | INTEGER       | NOT NULL, DEFAULT 0, MIN 0          | Number of views                                  |
+| `is_recommended` | BOOLEAN       | NOT NULL, DEFAULT FALSE             | Whether product is recommended                   |
+| `created_at`     | TIMESTAMP     | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Creation timestamp                               |
+| `updated_at`     | TIMESTAMP     | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Last update timestamp                            |
+| `search_vector`  | TSVECTOR      | GENERATED ALWAYS                    | Full-text search index for title and description |
+
+**Notes:**
+
+- The `search_vector` column is a generated `tsvector` column that enables efficient full-text search on `title` and `description` using PostgreSQL's full-text search capabilities. It is defined as:
+  ```sql
+  GENERATED ALWAYS AS (to_tsvector('english', title || ' ' || coalesce(description, ''))) STORED
+  ```
+  This concatenates `title` and `description` (with a space separator), handles `NULL` values in `description` using `coalesce`, and applies English-language tokenization and stemming.
+- A GIN index (`products_search_vector_idx`) is created on `search_vector` to optimize search queries.
+- The `to_tsvector('english', ...)` configuration supports English-language text search with stemming and tokenization. For other languages (e.g., Russian), the configuration can be adjusted in the migration.
 
 **Relationships:**
 
@@ -2590,24 +2601,158 @@ Retrieves paginated feedback entries for a specific product. Publicly accessible
 `GET /images`
 
 **Description:**
-Retrieves a list of all images stored in the system. Publicly accessible.
+Retrieves a list of all images stored in the system, including their associated product details. Publicly accessible. Unlike other endpoints, this returns a direct array wrapped in the `ResponseDto` format.
 
 **Responses:**
 
 - **200 OK:**
   ```json
-  [
-    {
-      "id": "550e8400-e29b-41d4-a716-446655440003",
-      "url": "https://example.com/image1.jpg",
-      "createdAt": "2025-05-13T11:40:00.000Z"
-    },
-    {
-      "id": "550e8400-e29b-41d4-a716-446655440004",
-      "url": "https://example.com/image2.jpg",
-      "createdAt": "2025-05-13T11:40:00.000Z"
-    }
-  ]
+  {
+    "ok": true,
+    "code": 200,
+    "message": "Images retrieved successfully",
+    "data": [
+      {
+        "id": "550e8400-e29b-41d4-a716-446655440003",
+        "originalPath": "550e8400-e29b-41d4-a716-446655440003.webp",
+        "previewPath": "550e8400-e29b-41d4-a716-446655440003-preview.webp",
+        "fileSize": 102400,
+        "product": {
+          "id": "550e8400-e29b-41d4-a716-446655440001",
+          "title": "Product 1"
+        }
+      },
+      {
+        "id": "550e8400-e29b-41d4-a716-446655440004",
+        "originalPath": "550e8400-e29b-41d4-a716-446655440004.webp",
+        "previewPath": "550e8400-e29b-41d4-a716-446655440004-preview.webp",
+        "fileSize": 204800,
+        "product": {
+          "id": "550e8400-e29b-41d4-a716-446655440001",
+          "title": "Product 1"
+        }
+      }
+    ]
+  }
+  ```
+
+#### 2. Admin - Upload Images
+
+**Endpoint:**
+`POST /admin/images/upload`
+
+**Description:**
+Uploads one or more images for a specific product, processing them into original and preview formats (WebP). Requires admin authentication. The request must be sent as `multipart/form-data`.
+
+**Request Body:**
+
+- **Form Data:**
+  - `productId`: UUID of the product (e.g., `550e8400-e29b-41d4-a716-446655440001`).
+  - `images`: Array of image files (e.g., `.jpg`, `.png`).
+
+**Example (cURL):**
+
+```bash
+curl -X POST http://api/v1/admin/images/upload \
+  -H "Cookie: accessToken=your_token" \
+  -F "productId=550e8400-e29b-41d4-a716-446655440001" \
+  -F "images=@/path/to/image1.jpg" \
+  -F "images=@/path/to/image2.png"
+```
+
+**Responses:**
+
+- **201 Created:**
+
+  ```json
+  {
+    "ok": true,
+    "code": 201,
+    "message": "Images uploaded successfully",
+    "data": [
+      {
+        "id": "550e8400-e29b-41d4-a716-446655440003",
+        "originalPath": "550e8400-e29b-41d4-a716-446655440003.webp",
+        "previewPath": "550e8400-e29b-41d4-a716-446655440003-preview.webp",
+        "fileSize": 102400,
+        "product": {
+          "id": "550e8400-e29b-41d4-a716-446655440001",
+          "title": "Product 1"
+        }
+      },
+      {
+        "id": "550e8400-e29b-41d4-a716-446655440004",
+        "originalPath": "550e8400-e29b-41d4-a716-446655440004.webp",
+        "previewPath": "550e8400-e29b-41d4-a716-446655440004-preview.webp",
+        "fileSize": 204800,
+        "product": {
+          "id": "550e8400-e29b-41d4-a716-446655440001",
+          "title": "Product 1"
+        }
+      }
+    ]
+  }
+  ```
+
+- **400 Bad Request:**
+
+  ```json
+  {
+    "ok": false,
+    "code": 400,
+    "message": "At least one image is required",
+    "data": null
+  }
+  ```
+
+  ```json
+  {
+    "ok": false,
+    "code": 400,
+    "message": "Image processing failed",
+    "data": null
+  }
+  ```
+
+  ```json
+  {
+    "ok": false,
+    "code": 400,
+    "message": "Invalid UUID format for productId",
+    "data": null
+  }
+  ```
+
+- **401 Unauthorized:**
+
+  ```json
+  {
+    "ok": false,
+    "code": 401,
+    "message": "Unauthorized",
+    "data": null
+  }
+  ```
+
+- **403 Forbidden:**
+
+  ```json
+  {
+    "ok": false,
+    "code": 403,
+    "message": "Admin access required",
+    "data": null
+  }
+  ```
+
+- **404 Not Found:**
+  ```json
+  {
+    "ok": false,
+    "code": 404,
+    "message": "Product not found",
+    "data": null
+  }
   ```
 
 ### Notes

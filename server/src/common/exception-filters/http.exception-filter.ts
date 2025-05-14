@@ -23,7 +23,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     const status = exception.getStatus();
     this.logger.error(
-      `HTTP EXCEPTION FILTER: ${request.method} ${request.originalUrl} ${status} error: ${exception.message}`,
+      `${request.method} ${request.originalUrl} ${status} error: ${exception.message}`,
     );
     response
       .status(status)

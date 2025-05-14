@@ -43,8 +43,6 @@ async function bootstrap() {
   const port = configService.get<number>('port') || 3000;
 
   await app.listen(port);
-
-  console.log('\x1b[36m%s\x1b[0m', '🚀 Server is running!');
   console.log(
     '\x1b[33m%s\x1b[0m',
     `🌐 API Documentation: http://localhost:${port}${apiBasePath}/api-docs`,
@@ -55,7 +53,7 @@ async function bootstrap() {
   );
   console.log(
     '\x1b[33m%s\x1b[0m',
-    `🖼️  Images: http://localhost:${port}/uploads/originals/0a526c3b-3d2d-4790-bb8a-885e1db83b58.webp`,
+    `🖼️  Images: http://localhost:${port}/uploads/originals/0adf7d87-3a3e-40be-8892-a18433903222.webp`,
   );
 }
 

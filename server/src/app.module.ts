@@ -22,7 +22,6 @@ import { ServeStaticModule } from '@nestjs/serve-static';
       rootPath: join(process.cwd(), 'uploads'),
       serveRoot: '/uploads',
     }),
-
     ConfigModule.forRoot({
       //cache: true,
       isGlobal: true,

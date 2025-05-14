@@ -1,12 +1,20 @@
-import { Controller, Post, Body, Get } from '@nestjs/common';
+import { Controller, Post, Body, Get, HttpStatus } from '@nestjs/common';
 import { ImageService } from './image.service';
+import { formatResponse } from 'src/utils/response.util';
 
 @Controller('images')
 export class ImageController {
   constructor(private readonly imageService: ImageService) {}
 
   @Get()
-  findAll() {
-    return this.imageService.findAll();
+  async findAll() {
+    const images = await this.imageService.findAll();
+
+    return formatResponse(
+      true,
+      HttpStatus.OK,
+      'Images retrieved successfully',
+      images,
+    );
   }
 }

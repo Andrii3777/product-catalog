@@ -1,6 +1,7 @@
 export default () => ({
   port: parseInt(process.env.PORT, 10) || 3000,
   apiBasePath: process.env.API_BASE_PATH,
+  clientUrl: process.env.CLIENT_URL,
   postgres: {
     host: process.env.POSTGRES_HOST,
     port: parseInt(process.env.POSTGRES_PORT, 10),

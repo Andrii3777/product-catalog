@@ -36,7 +36,7 @@ async function bootstrap() {
   setupSwagger(app);
 
   app.enableCors({
-    origin: true,
+    origin: configService.get<string>('clientUrl'),
     credentials: true,
   });
 

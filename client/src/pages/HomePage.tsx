@@ -49,6 +49,8 @@ const HomePage: React.FC = () => {
           page: pagination.page,
           limit: pagination.limit,
         });
+        console.log("response: ", response);
+
         setRecommendedProducts(response.data.data);
         setPagination((prev) => ({
           ...prev,

@@ -66,7 +66,7 @@ const ProductsArea: React.FC<ProductsAreaProps> = ({
 
   return (
     <div className={styles.container}>
-      {/* <h2 className={styles.contentTitle}>{title}</h2> */}
+      {/* {<h2 className={styles.contentTitle}>{title}</h2>} */}
 
       <div className={styles.scrollableContent}>
         {loading ? (

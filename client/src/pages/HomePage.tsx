@@ -46,7 +46,6 @@ const HomePage: React.FC = () => {
 
   return (
     <div className={styles.container}>
-      {/* Left sidebar - Categories */}
       <div className={styles.sidebar}>
         {categoriesLoading ? (
           <div className={styles.loading}>Loading categories...</div>

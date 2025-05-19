@@ -40,14 +40,52 @@
   text-decoration: none;
 }
 
+.searchContainer {
+  display: flex;
+  align-items: center;
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+}
+
 .searchInput {
   width: 100%;
   max-width: 500px;
-  padding: 8px 15px;
+  padding: 8px 70px 8px 40px;
   border: 1px solid #ddd;
   border-radius: 20px;
   outline: none;
   font-size: 0.9rem;
+}
+
+.searchButton {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  color: #555;
+}
+
+.searchButton:hover {
+  color: #000;
+}
+
+.clearButton {
+  position: absolute;
+  right: 36px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  color: #555;
 }
 
 .authButton {

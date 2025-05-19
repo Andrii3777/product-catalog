@@ -7,7 +7,7 @@ const PopularProductsPage: React.FC = () => {
   const [period, setPeriod] = useState<"week" | "month" | "year">("month");
 
   return (
-    <div className={styles.pageContainer}>
+    <div className={styles.container}>
       <div className={styles.periodSelector}>
         <button
           className={period === "week" ? styles.active : ""}
@@ -28,7 +28,6 @@ const PopularProductsPage: React.FC = () => {
           This Year
         </button>
       </div>
-
       <div className={styles.content}>
         <ProductsArea
           title="Popular Products"

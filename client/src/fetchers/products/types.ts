@@ -45,6 +45,22 @@ export interface PopularProductsResponse {
   };
 }
 
+export interface SearchProductsResponse {
+  ok: boolean;
+  code: number;
+  message: string;
+  data: {
+    data: Product[];
+    pagination: Pagination;
+  };
+}
+
+export interface SearchProductsParams {
+  query: string;
+  page?: number;
+  limit?: number;
+}
+
 export interface RecommendedProductsParams {
   page?: number;
   limit?: number;

@@ -8,7 +8,14 @@ body {
   -moz-osx-font-smoothing: grayscale;
 
   /* Background image */
-  background-image: url("/images/background.jpg");
+  /* background-image: url("/images/background.jpg"); */
+  background: #fcfcff;
+  background: linear-gradient(
+    239deg,
+    rgba(252, 252, 255, 1) 0%,
+    rgba(227, 227, 255, 1) 47%,
+    rgba(179, 241, 255, 1) 100%
+  );
   background-size: cover;
   background-position: center;
   background-attachment: fixed;

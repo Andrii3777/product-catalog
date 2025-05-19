@@ -1,0 +1,38 @@
+.pageContainer {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 72px - 72px);
+
+  overflow: hidden;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.periodSelector {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.periodSelector button {
+  padding: 8px 16px;
+  background-color: #ffffff;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.periodSelector button:hover {
+  background-color: #e0e0e0;
+}
+
+.periodSelector button.active {
+  background-color: #000000;
+  color: white;
+}

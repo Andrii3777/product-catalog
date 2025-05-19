@@ -35,7 +35,23 @@ export interface RecommendedProductsResponse {
   };
 }
 
+export interface PopularProductsResponse {
+  ok: boolean;
+  code: number;
+  message: string;
+  data: {
+    data: Product[];
+    pagination: Pagination;
+  };
+}
+
 export interface RecommendedProductsParams {
+  page?: number;
+  limit?: number;
+}
+
+export interface PopularProductsParams {
+  period?: "week" | "month" | "year";
   page?: number;
   limit?: number;
 }

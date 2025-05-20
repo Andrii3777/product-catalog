@@ -71,3 +71,51 @@ export interface PopularProductsParams {
   page?: number;
   limit?: number;
 }
+
+export interface Feedback {
+  id: string;
+  userId: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  message: string;
+}
+
+export interface ProductDetails extends Product {
+  feedbacks: Feedback[];
+}
+
+export interface ProductByIdResponse {
+  ok: boolean;
+  code: number;
+  message: string;
+  data: ProductDetails;
+}
+
+export interface CategoryInfo {
+  id: string;
+  name: string;
+}
+
+export interface CategoryProduct extends Omit<Product, "categories"> {
+  categories: CategoryInfo[];
+}
+
+export interface CategoryProductsResponse {
+  ok: boolean;
+  code: number;
+  message: string;
+  data: {
+    data: CategoryProduct[];
+    pagination: Pagination;
+  };
+}
+
+export interface CategoryProductsParams {
+  page?: number;
+  limit?: number;
+  minPrice?: number;
+  maxPrice?: number;
+  sortBy?: "price" | "title" | "createdAt" | "views";
+  order?: "ASC" | "DESC";
+}

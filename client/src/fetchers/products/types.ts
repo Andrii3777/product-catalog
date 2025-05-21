@@ -106,7 +106,7 @@ export interface CategoryProductsResponse {
   code: number;
   message: string;
   data: {
-    data: CategoryProduct[];
+    data: Product[];
     pagination: Pagination;
   };
 }

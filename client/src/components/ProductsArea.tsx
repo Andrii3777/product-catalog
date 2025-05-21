@@ -19,6 +19,7 @@ interface ProductsAreaProps {
 }
 
 const ProductsArea: React.FC<ProductsAreaProps> = ({
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   title,
   fetchFunction,
   defaultLimit = 12,

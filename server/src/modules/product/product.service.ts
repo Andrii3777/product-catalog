@@ -228,6 +228,7 @@ export class ProductService {
     const query = this.productRepository
       .createQueryBuilder('product')
       .leftJoinAndSelect('product.categories', 'category')
+      .leftJoinAndSelect('product.images', 'images')
       .where('category.id IN (:...categoryIds)', { categoryIds });
 
     // Apply price filters

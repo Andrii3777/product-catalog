@@ -18,13 +18,13 @@ export class CategoryProductsQueryDto extends PaginationDto {
 
   @ApiProperty({
     required: false,
-    enum: ['price', 'name', 'createdAt'],
+    enum: ['price', 'title', 'createdAt'],
     description: 'Field to sort by',
   })
   @IsOptional()
   @IsString()
-  @IsIn(['price', 'name', 'createdAt'])
-  sortBy?: 'price' | 'name' | 'createdAt';
+  @IsIn(['price', 'title', 'createdAt'])
+  sortBy?: 'price' | 'title' | 'createdAt';
 
   @ApiProperty({
     required: false,

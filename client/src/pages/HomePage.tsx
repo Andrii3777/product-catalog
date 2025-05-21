@@ -10,6 +10,19 @@ const HomePage: React.FC = () => {
   const [categoriesLoading, setCategoriesLoading] = useState<boolean>(true);
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
 
+  // Selected category state
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(
+    null
+  );
+
+  // Filter states
+  const [minPrice, setMinPrice] = useState<number | undefined>();
+  const [maxPrice, setMaxPrice] = useState<number | undefined>();
+  const [sortBy, setSortBy] = useState<
+    "price" | "title" | "createdAt" | "views"
+  >("createdAt");
+  const [order, setOrder] = useState<"ASC" | "DESC">("DESC");
+
   // Fetch categories
   useEffect(() => {
     const fetchCategoriesData = async () => {
@@ -28,9 +41,31 @@ const HomePage: React.FC = () => {
     fetchCategoriesData();
   }, []);
 
+  const handleCategoryClick = (category: Category) => {
+    setSelectedCategory(category);
+  };
+
+  const handleClearFilters = () => {
+    setMinPrice(undefined);
+    setMaxPrice(undefined);
+    setSortBy("createdAt");
+    setOrder("DESC");
+  };
+
   const renderCategory = (category: Category, depth = 0) => (
     <div key={category.id} className={styles.categoryItem}>
-      <div className={styles.categoryName}>{category.name}</div>
+      <div
+        className={`${styles.categoryName} ${
+          selectedCategory?.id === category.id ? styles.selected : ""
+        }`}
+        onClick={() => handleCategoryClick(category)}
+        onMouseEnter={(e) =>
+          (e.currentTarget.style.textDecoration = "underline")
+        }
+        onMouseLeave={(e) => (e.currentTarget.style.textDecoration = "none")}
+      >
+        {category.name}
+      </div>
       {category.children.length > 0 && (
         <div
           className={styles.childrenContainer}
@@ -60,18 +95,109 @@ const HomePage: React.FC = () => {
 
       {/* Right content area - Products */}
       <div className={styles.content}>
-        <ProductsArea
-          title="Recommended Products"
-          fetchFunction={async (params) => {
-            const response = await products.getRecommendedProducts(params);
-            return {
-              data: response.data.data,
-              pagination: response.data.pagination,
-            };
-          }}
-          defaultLimit={12}
-          columns={4}
-        />
+        {/* Filters section - only shown when category is selected */}
+        {selectedCategory && (
+          <div className={styles.filtersContainer}>
+            <div className={styles.priceFilters}>
+              <input
+                type="number"
+                placeholder="Min price"
+                value={minPrice || ""}
+                onChange={(e) =>
+                  setMinPrice(
+                    e.target.value ? Number(e.target.value) : undefined
+                  )
+                }
+                className={styles.priceInput}
+              />
+              <input
+                type="number"
+                placeholder="Max price"
+                value={maxPrice || ""}
+                onChange={(e) =>
+                  setMaxPrice(
+                    e.target.value ? Number(e.target.value) : undefined
+                  )
+                }
+                className={styles.priceInput}
+              />
+            </div>
+
+            <div className={styles.sortFilters}>
+              <select
+                value={sortBy}
+                onChange={(e) =>
+                  setSortBy(
+                    e.target.value as "price" | "title" | "createdAt" | "views"
+                  )
+                }
+                className={styles.sortSelect}
+              >
+                <option value="price">Price</option>
+                <option value="title">Title</option>
+                <option value="createdAt">Date</option>
+                <option value="views">Popularity</option>
+              </select>
+
+              <select
+                value={order}
+                onChange={(e) => setOrder(e.target.value as "ASC" | "DESC")}
+                className={styles.orderSelect}
+              >
+                <option value="ASC">Ascending</option>
+                <option value="DESC">Descending</option>
+              </select>
+            </div>
+
+            <button
+              onClick={handleClearFilters}
+              className={styles.clearFiltersButton}
+            >
+              Clear Filters
+            </button>
+          </div>
+        )}
+
+        <div className={styles.productsContainer}>
+          {selectedCategory ? (
+            <ProductsArea
+              key={`category-${selectedCategory.id}`}
+              title={`Products in "${selectedCategory.name}"`}
+              fetchFunction={async (params) => {
+                const response = await products.getCategoryProducts(
+                  selectedCategory.id,
+                  {
+                    ...params,
+                    minPrice,
+                    maxPrice,
+                    sortBy,
+                    order,
+                  }
+                );
+                return {
+                  data: response.data.data,
+                  pagination: response.data.pagination,
+                };
+              }}
+              defaultLimit={12}
+              columns={4}
+            />
+          ) : (
+            <ProductsArea
+              key="recommended"
+              title="Recommended Products"
+              fetchFunction={async (params) => {
+                const response = await products.getRecommendedProducts(params);
+                return {
+                  data: response.data.data,
+                  pagination: response.data.pagination,
+                };
+              }}
+              defaultLimit={12}
+              columns={4}
+            />
+          )}
+        </div>
       </div>
     </div>
   );

@@ -61,8 +61,14 @@
   max-width: 300px;
 }
 
-.addToCartButton:hover {
-  background-color: #116b1a;
+.addToCartButton:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+}
+
+.addedToCart {
+  background-color: #000000;
+  cursor: default;
 }
 
 .feedbacks {

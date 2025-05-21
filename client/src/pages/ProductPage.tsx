@@ -1,26 +1,41 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { products } from "../fetchers";
+import { cart, products } from "../fetchers";
 import type { ProductDetails } from "../fetchers/products/types";
 import env from "../configs/config";
 import styles from "../css/ProductPage.module.css";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
+import type { CartResponse } from "../fetchers/cart";
 
 const ProductPage: React.FC = () => {
   const { productId } = useParams<{ productId: string }>();
   const [product, setProduct] = useState<ProductDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isInCart, setIsInCart] = useState(false);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
 
   useEffect(() => {
-    const fetchProduct = async () => {
+    const fetchProductAndCart = async () => {
       try {
         setLoading(true);
-        const response = await products.getProductById(productId!);
-        console.log("response: ", response);
-        setProduct(response.data);
+
+        const productResponse = await products.getProductById(productId!);
+        setProduct(productResponse.data);
+
+        try {
+          const cartResponse: CartResponse = await cart.getCart();
+          const cartItems = cartResponse.data || [];
+          const productInCart = cartItems.some(
+            (item) => item.product.id === productId
+          );
+          setIsInCart(productInCart);
+        } catch (cartError) {
+          console.error("Failed to fetch cart:", cartError);
+          setIsInCart(false);
+        }
       } catch (err) {
         setError("Failed to load product");
         console.error(err);
@@ -29,8 +44,22 @@ const ProductPage: React.FC = () => {
       }
     };
 
-    fetchProduct();
+    fetchProductAndCart();
   }, [productId]);
+
+  const handleAddToCart = async () => {
+    if (!productId || isAddingToCart) return;
+
+    setIsAddingToCart(true);
+    try {
+      await cart.addToCart({ productId, quantity: 1 });
+      setIsInCart(true);
+    } catch (error) {
+      console.error("Failed to add to cart:", error);
+    } finally {
+      setIsAddingToCart(false);
+    }
+  };
 
   const sliderSettings = {
     dots: true,
@@ -80,7 +109,15 @@ const ProductPage: React.FC = () => {
         <h1 className={styles.productTitle}>{product.title}</h1>
         <p className={styles.productPrice}>${product.price}</p>
 
-        <button className={styles.addToCartButton}>Add to Cart</button>
+        <button
+          className={`${styles.addToCartButton} ${
+            isInCart ? styles.addedToCart : ""
+          }`}
+          onClick={handleAddToCart}
+          disabled={isAddingToCart}
+        >
+          {isInCart ? "Added to Cart" : "Add to Cart"}
+        </button>
 
         <div className={styles.feedbacks}>
           <h3>Customer Reviews</h3>

@@ -7,6 +7,7 @@ import type {
   InternalAxiosRequestConfig,
 } from "axios";
 import env from "../configs/config"; // Remove .js extension
+import { triggerAuthModal } from "../helpers/authInterceptorHelper";
 
 // Define types for the queue items
 type QueueItem = {
@@ -53,7 +54,7 @@ interface RetryConfig extends AxiosRequestConfig {
 
 // Request interceptor - removed manual Authorization header since we're using HttpOnly cookies
 protectedApi.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => config,
+  (config: InternalAxiosRequestConfig) => config
 );
 
 // Response interceptor to handle token refresh
@@ -89,6 +90,8 @@ protectedApi.interceptors.response.use(
         // Retry the original request
         return protectedApi(originalRequest);
       } catch (refreshError) {
+        triggerAuthModal();
+
         // If refresh fails, reject all queued requests
         processQueue(refreshError as AxiosError);
         return Promise.reject(refreshError);
@@ -99,7 +102,7 @@ protectedApi.interceptors.response.use(
 
     // For non-401 errors, reject normally
     return Promise.reject(error);
-  },
+  }
 );
 
 /**
@@ -110,7 +113,7 @@ protectedApi.interceptors.response.use(
  */
 const shouldRetry = (
   error: AxiosError,
-  originalRequest: RetryConfig,
+  originalRequest: RetryConfig
 ): boolean => {
   return (
     error.response?.status === 401 &&

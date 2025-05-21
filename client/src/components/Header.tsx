@@ -4,6 +4,7 @@ import { auth } from "../fetchers";
 import { useSearch } from "../context/SearchContext";
 import AuthModal from "./AuthModal";
 import styles from "../css/Header.module.css";
+import { setAuthModalHandler } from "../helpers/authInterceptorHelper";
 
 const Header: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -11,6 +12,10 @@ const Header: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState("");
   const { searchQuery, setSearchQuery, clearSearch } = useSearch();
+
+  useEffect(() => {
+    setAuthModalHandler(setShowAuthModal);
+  }, []);
 
   // Sync searchInput with searchQuery
   useEffect(() => {
@@ -26,6 +31,7 @@ const Header: React.FC = () => {
         setIsAuthenticated(true);
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (error) {
+        console.error("Auth verification failed:", error);
         setIsAuthenticated(false);
       } finally {
         setLoading(false);

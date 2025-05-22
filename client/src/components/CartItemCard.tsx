@@ -1,0 +1,75 @@
+import React, { useState } from "react";
+import env from "../configs/config";
+import styles from "../css/CartItemCard.module.css";
+import type { CartItem } from "../fetchers/cart";
+
+interface CartItemCardProps {
+  item: CartItem;
+  onRemove: (productId: string) => void;
+  onQuantityChange: (productId: string, newQuantity: number) => void;
+}
+
+const CartItemCard: React.FC<CartItemCardProps> = ({
+  item,
+  onRemove,
+  onQuantityChange,
+}) => {
+  const [quantity, setQuantity] = useState(item.quantity);
+  const previewImage =
+    item.product.images.length > 0
+      ? `${env.BASE_URL}/uploads/previews/${item.product.images[0]?.previewPath}`
+      : "/images/placeholder-product.png";
+
+  const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newQuantity = parseInt(e.target.value) || 1;
+    setQuantity(newQuantity);
+    onQuantityChange(item.product.id, newQuantity);
+  };
+
+  const handleRemove = () => {
+    onRemove(item.product.id);
+  };
+
+  return (
+    <div className={styles.card}>
+      <div className={styles.imageContainer}>
+        <img
+          src={previewImage}
+          alt={item.product.title}
+          className={styles.image}
+          onError={(e) => {
+            (e.target as HTMLImageElement).src =
+              "/images/placeholder-product.png";
+          }}
+        />
+      </div>
+
+      <div className={styles.info}>
+        <h3 className={styles.title}>{item.product.title}</h3>
+
+        <div className={styles.quantityControl}>
+          <label>Quantity:</label>
+          <input
+            type="number"
+            min="1"
+            value={quantity}
+            onChange={handleQuantityChange}
+            className={styles.quantityInput}
+          />
+        </div>
+      </div>
+
+      <div className={styles.priceSection}>
+        <div className={styles.price}>
+          ${(item.product.price * item.quantity).toFixed(2)}
+        </div>
+        <button onClick={handleRemove} className={styles.deleteButton}>
+          Delete
+        </button>
+        <button className={styles.checkoutButton}>Checkout this item</button>
+      </div>
+    </div>
+  );
+};
+
+export default CartItemCard;

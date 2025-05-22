@@ -5,11 +5,18 @@ export interface CartItem {
     id: string;
     title: string;
     price: number;
-    images: string[];
+    images: Image[];
     createdAt: string;
     updatedAt: string;
   };
   createdAt: string;
+}
+
+interface Image {
+  id: string;
+  originalPath: string;
+  previewPath: string;
+  fileSize: number;
 }
 
 export interface CartResponse {

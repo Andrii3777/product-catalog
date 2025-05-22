@@ -1,0 +1,106 @@
+.card {
+  display: flex;
+  border: 1px solid #e0e0e0;
+  border-radius: 20px;
+  padding: 15px;
+  margin-bottom: 15px;
+  background: white;
+  transition: box-shadow 0.2s;
+}
+
+.card:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.imageContainer {
+  width: 120px;
+  height: 120px;
+  flex-shrink: 0;
+  margin-right: 20px;
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 20px;
+}
+
+.info {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #333;
+}
+
+.quantityControl {
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.quantityControl label {
+  margin-right: 10px;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.quantityInput {
+  width: 60px;
+  padding: 5px;
+  border: 1px solid #ddd;
+  border-radius: 20px;
+  text-align: center;
+}
+
+.priceSection {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  min-width: 150px;
+  margin-left: 20px;
+}
+
+.price {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #2e7d32;
+}
+
+.deleteButton {
+  padding: 6px 12px;
+  background-color: #ff1100;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: background-color 0.2s;
+}
+
+.deleteButton:hover {
+  background-color: #a90000;
+}
+
+.checkoutButton {
+  padding: 6px 12px;
+  background-color: #4caf50;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  margin-top: 8px;
+  transition: background-color 0.2s;
+}
+
+.checkoutButton:hover {
+  background-color: #388e3c;
+}

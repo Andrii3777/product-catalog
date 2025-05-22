@@ -77,7 +77,7 @@ const CartPage: React.FC = () => {
 
   return (
     <div className={styles.container}>
-      <h2 className={styles.title}>Your Shopping Cart</h2>
+      <h1 className={styles.title}>Your Shopping Cart</h1>
 
       <div className={styles.controls}>
         <button

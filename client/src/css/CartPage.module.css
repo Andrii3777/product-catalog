@@ -89,5 +89,6 @@
 }
 
 .error {
-  color: #e53935;
+  color: #000000;
+  font-weight: 600;
 }

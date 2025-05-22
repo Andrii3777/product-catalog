@@ -92,7 +92,7 @@ export class OrderService {
   async getUserOrders(userId: string) {
     return this.orderRepository.find({
       where: { user: { id: userId } },
-      relations: ['items'],
+      relations: ['items', 'items.product.images'],
       order: { createdAt: 'DESC' },
     });
   }

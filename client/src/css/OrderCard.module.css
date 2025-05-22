@@ -1,0 +1,122 @@
+.card {
+  border: 1px solid #e0e0e0;
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 20px;
+  background: rgba(255, 255, 255, 0.653);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.status {
+  font-weight: 500;
+}
+
+.status span {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.status .pending {
+  background-color: #fff3cd;
+  color: #856404;
+}
+
+.status .paid {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.status .shipped {
+  background-color: #b4e5fa;
+  color: #135091;
+}
+
+.status .delivered {
+  background-color: #d4edda;
+  color: #155724;
+}
+
+.status .cancelled {
+  background-color: #f8d7da;
+  color: #721c24;
+}
+
+.date {
+  color: #666;
+  font-size: 0.9rem;
+}
+
+.details {
+  margin-bottom: 15px;
+}
+
+.details p {
+  margin: 5px 0;
+}
+
+.items {
+  border-top: 1px solid #f0f0f0;
+  padding-top: 15px;
+}
+
+.items h4 {
+  margin-top: 0;
+  margin-bottom: 15px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #f8f8f8;
+}
+
+.item:last-child {
+  border-bottom: none;
+}
+
+.itemImage {
+  width: 60px;
+  height: 60px;
+  margin-right: 15px;
+  flex-shrink: 0;
+}
+
+.itemImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 20px;
+}
+
+.itemInfo {
+  flex-grow: 1;
+}
+
+.itemInfo h5 {
+  margin: 0 0 5px 0;
+  font-size: 1rem;
+}
+
+.itemInfo p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+.itemPrice {
+  color: #155724;
+  font-weight: 600;
+  min-width: 80px;
+  text-align: right;
+}

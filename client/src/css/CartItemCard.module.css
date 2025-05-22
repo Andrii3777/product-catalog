@@ -4,7 +4,7 @@
   border-radius: 20px;
   padding: 15px;
   margin-bottom: 15px;
-  background: white;
+  background: rgba(255, 255, 255, 0.61);
   transition: box-shadow 0.2s;
 }
 

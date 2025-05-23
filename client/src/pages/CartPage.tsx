@@ -2,12 +2,15 @@ import React, { useEffect, useState } from "react";
 import { cart } from "../fetchers";
 import type { CartItem } from "../fetchers/cart/types";
 import CartItemCard from "../components/CartItemCard";
+import OrderModal from "../components/OrderModal";
 import styles from "../css/CartPage.module.css";
 
 const CartPage: React.FC = () => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showModal, setShowModal] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<CartItem | null>(null);
 
   useEffect(() => {
     fetchCart();
@@ -66,6 +69,20 @@ const CartPage: React.FC = () => {
     }
   };
 
+  const handleCheckoutItem = (item: CartItem) => {
+    setSelectedItem(item);
+    setShowModal(true);
+  };
+
+  const handleCheckoutAll = () => {
+    setSelectedItem(null);
+    setShowModal(true);
+  };
+
+  const handleOrderCreated = () => {
+    fetchCart(); // Refresh cart after order is created
+  };
+
   const calculateTotal = () => {
     return cartItems
       .reduce((sum, item) => sum + item.product.price * item.quantity, 0)
@@ -99,6 +116,7 @@ const CartPage: React.FC = () => {
               item={item}
               onRemove={handleRemoveItem}
               onQuantityChange={handleQuantityChange}
+              onCheckout={handleCheckoutItem}
             />
           ))
         )}
@@ -109,8 +127,19 @@ const CartPage: React.FC = () => {
           <div className={styles.total}>
             Total: <span>${calculateTotal()}</span>
           </div>
-          <button className={styles.checkoutButton}>Checkout All Items</button>
+          <button className={styles.checkoutButton} onClick={handleCheckoutAll}>
+            Checkout All Items
+          </button>
         </div>
+      )}
+
+      {showModal && (
+        <OrderModal
+          cartItems={cartItems}
+          selectedItem={selectedItem || undefined}
+          onClose={() => setShowModal(false)}
+          onOrderCreated={handleOrderCreated}
+        />
       )}
     </div>
   );

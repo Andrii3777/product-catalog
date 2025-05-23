@@ -7,12 +7,14 @@ interface CartItemCardProps {
   item: CartItem;
   onRemove: (productId: string) => void;
   onQuantityChange: (productId: string, newQuantity: number) => void;
+  onCheckout: (item: CartItem) => void;
 }
 
 const CartItemCard: React.FC<CartItemCardProps> = ({
   item,
   onRemove,
   onQuantityChange,
+  onCheckout,
 }) => {
   const [quantity, setQuantity] = useState(item.quantity);
   const previewImage =
@@ -28,6 +30,10 @@ const CartItemCard: React.FC<CartItemCardProps> = ({
 
   const handleRemove = () => {
     onRemove(item.product.id);
+  };
+
+  const handleCheckout = () => {
+    onCheckout(item);
   };
 
   return (
@@ -66,7 +72,9 @@ const CartItemCard: React.FC<CartItemCardProps> = ({
         <button onClick={handleRemove} className={styles.deleteButton}>
           Delete
         </button>
-        <button className={styles.checkoutButton}>Checkout this item</button>
+        <button className={styles.checkoutButton} onClick={handleCheckout}>
+          Checkout this item
+        </button>
       </div>
     </div>
   );

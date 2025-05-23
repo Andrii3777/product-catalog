@@ -36,7 +36,7 @@ const OrderCard: React.FC<OrderCardProps> = ({ order }) => {
             <strong>Phone:</strong> {order.contactPhone}
           </p>
           <p>
-            <strong>Total:</strong> ${totalPrice}
+            <strong>Total:</strong> ${totalPrice.toFixed(2)}
           </p>
         </div>
       </div>

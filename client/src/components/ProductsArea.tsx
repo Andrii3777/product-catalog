@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { Product } from "../fetchers/products/types";
 import ProductCard from "./ProductCard";
 import styles from "../css/ProductsArea.module.css";
@@ -35,6 +35,16 @@ const ProductsArea: React.FC<ProductsAreaProps> = ({
     total: 0,
     totalPages: 1,
   });
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (containerRef.current) {
+      containerRef.current.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
+    }
+  }, [pagination.page]);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -67,7 +77,7 @@ const ProductsArea: React.FC<ProductsAreaProps> = ({
   };
 
   return (
-    <div className={styles.container}>
+    <div className={styles.container} ref={containerRef}>
       {/* {<h2 className={styles.contentTitle}>{title}</h2>} */}
 
       <div className={styles.scrollableContent}>

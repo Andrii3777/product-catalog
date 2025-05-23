@@ -143,7 +143,3 @@
   background-color: #cccccc;
   cursor: not-allowed;
 }
-
-.leaveFeedbackButton:hover {
-  background-color: #575757;
-}

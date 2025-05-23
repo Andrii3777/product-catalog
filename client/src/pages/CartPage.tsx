@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import { cart } from "../fetchers";
 import type { CartItem } from "../fetchers/cart/types";
 import CartItemCard from "../components/CartItemCard";
 import OrderModal from "../components/OrderModal";
 import styles from "../css/CartPage.module.css";
+import type { RootState } from "../store/store";
 
 const CartPage: React.FC = () => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -12,17 +15,31 @@ const CartPage: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState<CartItem | null>(null);
 
+  const { isAuthenticated, isLoading: isAuthLoading } = useSelector(
+    (state: RootState) => state.auth
+  );
+  const navigate = useNavigate();
+
   useEffect(() => {
-    fetchCart();
-  }, []);
+    if (!isAuthLoading && !isAuthenticated) {
+      setError("Please login to view your cart");
+      setLoading(false);
+      return;
+    }
+
+    if (isAuthenticated) {
+      fetchCart();
+    }
+  }, [isAuthenticated, isAuthLoading]);
 
   const fetchCart = async () => {
     try {
       setLoading(true);
       const response = await cart.getCart();
       setCartItems(response.data);
+      setError(null);
     } catch (err) {
-      setError("Failed to load cart. Please login and try again.");
+      setError("Failed to load cart. Please try again later.");
       console.error(err);
     } finally {
       setLoading(false);
@@ -30,6 +47,8 @@ const CartPage: React.FC = () => {
   };
 
   const handleRemoveItem = async (productId: string) => {
+    if (!isAuthenticated) return;
+
     try {
       await cart.removeFromCart(productId);
       setCartItems((prev) =>
@@ -44,6 +63,8 @@ const CartPage: React.FC = () => {
     productId: string,
     newQuantity: number
   ) => {
+    if (!isAuthenticated) return;
+
     try {
       await cart.updateCart({
         items: [{ productId, quantity: newQuantity }],
@@ -61,6 +82,8 @@ const CartPage: React.FC = () => {
   };
 
   const handleClearCart = async () => {
+    if (!isAuthenticated) return;
+
     try {
       await cart.clearCart();
       setCartItems([]);
@@ -70,17 +93,25 @@ const CartPage: React.FC = () => {
   };
 
   const handleCheckoutItem = (item: CartItem) => {
+    if (!isAuthenticated) {
+      navigate("/login");
+      return;
+    }
     setSelectedItem(item);
     setShowModal(true);
   };
 
   const handleCheckoutAll = () => {
+    if (!isAuthenticated) {
+      navigate("/login");
+      return;
+    }
     setSelectedItem(null);
     setShowModal(true);
   };
 
   const handleOrderCreated = () => {
-    fetchCart(); // Refresh cart after order is created
+    fetchCart();
   };
 
   const calculateTotal = () => {
@@ -88,6 +119,10 @@ const CartPage: React.FC = () => {
       .reduce((sum, item) => sum + item.product.price * item.quantity, 0)
       .toFixed(2);
   };
+
+  if (isAuthLoading) {
+    return <div className={styles.loading}>Checking authentication...</div>;
+  }
 
   if (loading) return <div className={styles.loading}>Loading cart...</div>;
   if (error) return <div className={styles.error}>{error}</div>;
@@ -100,7 +135,7 @@ const CartPage: React.FC = () => {
         <button
           onClick={handleClearCart}
           className={styles.clearButton}
-          disabled={cartItems.length === 0}
+          disabled={cartItems.length === 0 || !isAuthenticated}
         >
           Clear Cart
         </button>
@@ -108,7 +143,11 @@ const CartPage: React.FC = () => {
 
       <div className={styles.itemsList}>
         {cartItems.length === 0 ? (
-          <p className={styles.emptyMessage}>Your cart is empty</p>
+          <p className={styles.emptyMessage}>
+            {isAuthenticated
+              ? "Your cart is empty"
+              : "Please login to view your cart"}
+          </p>
         ) : (
           cartItems.map((item) => (
             <CartItemCard
@@ -118,11 +157,12 @@ const CartPage: React.FC = () => {
               onQuantityChange={handleQuantityChange}
               onCheckout={handleCheckoutItem}
             />
+            // Note: You'll need to update CartItemCard to handle isAuthenticated prop
           ))
         )}
       </div>
 
-      {cartItems.length > 0 && (
+      {cartItems.length > 0 && isAuthenticated && (
         <div className={styles.summary}>
           <div className={styles.total}>
             Total: <span>${calculateTotal()}</span>
@@ -133,7 +173,7 @@ const CartPage: React.FC = () => {
         </div>
       )}
 
-      {showModal && (
+      {showModal && isAuthenticated && (
         <OrderModal
           cartItems={cartItems}
           selectedItem={selectedItem || undefined}

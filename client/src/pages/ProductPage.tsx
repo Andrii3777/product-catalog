@@ -9,8 +9,11 @@ import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import type { CartResponse } from "../fetchers/cart";
 import FeedbackModal from "../components/FeedbackModal";
+import { useSelector } from "react-redux";
+import type { RootState } from "../store/store";
 
 const ProductPage: React.FC = () => {
+  const { isAuthenticated } = useSelector((state: RootState) => state.auth);
   const { productId } = useParams<{ productId: string }>();
   const [product, setProduct] = useState<ProductDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -50,7 +53,7 @@ const ProductPage: React.FC = () => {
   }, [productId]);
 
   const handleAddToCart = async () => {
-    if (!productId || isAddingToCart) return;
+    if (!productId || isAddingToCart || !isAuthenticated) return;
 
     setIsAddingToCart(true);
     try {
@@ -126,16 +129,21 @@ const ProductPage: React.FC = () => {
               isInCart ? styles.addedToCart : ""
             }`}
             onClick={handleAddToCart}
-            disabled={isAddingToCart}
+            disabled={isAddingToCart || !isAuthenticated}
           >
-            {isInCart ? "Added to Cart" : "Add to Cart"}
+            {!isAuthenticated
+              ? "Login to Add to Cart"
+              : isInCart
+              ? "Added to Cart"
+              : "Add to Cart"}
           </button>
 
           <button
             className={styles.leaveFeedbackButton}
             onClick={() => setShowFeedbackModal(true)}
+            disabled={!isAuthenticated}
           >
-            Leave Feedback
+            {!isAuthenticated ? "Login to Leave Feedback" : "Leave Feedback"}
           </button>
         </div>
 

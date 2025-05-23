@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { auth } from "../fetchers";
 import styles from "../css/AuthModal.module.css";
 import axios from "axios";
+import { useDispatch } from "react-redux";
+import { setAuthState } from "../store/slices/authSlice";
 
 interface AuthModalProps {
   onClose: () => void;
@@ -9,6 +11,8 @@ interface AuthModalProps {
 }
 
 const AuthModal: React.FC<AuthModalProps> = ({ onClose, onAuthSuccess }) => {
+  const dispatch = useDispatch();
+
   const [email, setEmail] = useState("user@example.com");
   const [password, setPassword] = useState("password123");
   const [name, setName] = useState("John Doe");
@@ -25,6 +29,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onAuthSuccess }) => {
       } else {
         await auth.signup({ email, password, name });
       }
+      dispatch(setAuthState(true));
       onAuthSuccess();
       onClose();
     } catch (err) {

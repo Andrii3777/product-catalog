@@ -7,7 +7,7 @@ import type {
   InternalAxiosRequestConfig,
 } from "axios";
 import env from "../configs/config"; // Remove .js extension
-import { triggerAuthModal } from "../helpers/authInterceptorHelper";
+/* import { triggerAuthModal } from "../helpers/authInterceptorHelper"; */
 
 // Define types for the queue items
 type QueueItem = {
@@ -90,7 +90,7 @@ protectedApi.interceptors.response.use(
         // Retry the original request
         return protectedApi(originalRequest);
       } catch (refreshError) {
-        triggerAuthModal();
+        /* triggerAuthModal(); */
 
         // If refresh fails, reject all queued requests
         processQueue(refreshError as AxiosError);

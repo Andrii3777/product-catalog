@@ -5,11 +5,16 @@ import { useSearch } from "../context/SearchContext";
 import AuthModal from "./AuthModal";
 import styles from "../css/Header.module.css";
 import { setAuthModalHandler } from "../helpers/authInterceptorHelper";
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState } from "../store/store";
+import { setAuthState } from "../store/slices/authSlice";
 
 const Header: React.FC = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const dispatch = useDispatch();
+  const { isAuthenticated, isLoading } = useSelector(
+    (state: RootState) => state.auth
+  );
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState("");
   const { searchQuery, setSearchQuery, clearSearch } = useSearch();
 
@@ -28,23 +33,20 @@ const Header: React.FC = () => {
     const checkAuth = async () => {
       try {
         await auth.verifyAuth();
-        setIsAuthenticated(true);
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        dispatch(setAuthState(true));
       } catch (error) {
         console.error("Auth verification failed:", error);
-        setIsAuthenticated(false);
-      } finally {
-        setLoading(false);
+        dispatch(setAuthState(false));
       }
     };
 
     checkAuth();
-  }, []);
+  }, [dispatch]);
 
   const handleAuthClick = () => {
     if (isAuthenticated) {
       auth.logout().then(() => {
-        setIsAuthenticated(false);
+        dispatch(setAuthState(false));
       });
     } else {
       setShowAuthModal(true);
@@ -52,7 +54,7 @@ const Header: React.FC = () => {
   };
 
   const handleAuthSuccess = () => {
-    setIsAuthenticated(true);
+    dispatch(setAuthState(true));
   };
 
   const handleSearch = () => {
@@ -72,7 +74,7 @@ const Header: React.FC = () => {
     setSearchInput(""); // Clear input field
   };
 
-  if (loading) return null;
+  if (isLoading) return null;
 
   return (
     <>

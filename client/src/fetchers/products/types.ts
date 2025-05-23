@@ -119,3 +119,20 @@ export interface CategoryProductsParams {
   sortBy?: "price" | "title" | "createdAt" | "views";
   order?: "ASC" | "DESC";
 }
+
+export interface RecentlyViewedProduct {
+  id: string;
+  product: Product;
+  viewedAt: string;
+}
+
+export interface RecentlyViewedResponse {
+  ok: boolean;
+  code: number;
+  message: string;
+  data: RecentlyViewedProduct[];
+}
+
+export interface RecentlyViewedParams {
+  limit?: number;
+}

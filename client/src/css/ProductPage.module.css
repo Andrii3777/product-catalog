@@ -123,3 +123,22 @@
     padding: 0;
   }
 }
+
+.leaveFeedbackButton {
+  padding: 12px 24px;
+  background-color: #000000;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  font-size: 1rem;
+  cursor: pointer;
+  margin: 1rem 0;
+  width: 100%;
+  max-width: 200px;
+  margin-left: 20px;
+  transition: background-color 0.3s;
+}
+
+.leaveFeedbackButton:hover {
+  background-color: #575757;
+}

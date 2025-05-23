@@ -1,0 +1,56 @@
+.container {
+  margin: 30px 0;
+}
+
+.title {
+  font-size: 1.5rem;
+  margin-bottom: 15px;
+  color: #333;
+}
+
+.scrollContainer {
+  overflow-x: auto;
+  padding-bottom: 15px;
+}
+
+.productsList {
+  display: flex;
+  gap: 20px;
+  padding-bottom: 10px;
+  width: max-content;
+}
+
+.productWrapper {
+  flex: 0 0 auto;
+  width: 200px;
+}
+
+.loading {
+  text-align: center;
+  padding: 20px;
+  color: #666;
+}
+
+.error {
+  text-align: center;
+  padding: 20px;
+  color: #e53935;
+}
+
+.scrollContainer::-webkit-scrollbar {
+  height: 6px;
+}
+
+.scrollContainer::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.scrollContainer::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 3px;
+}
+
+.scrollContainer::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}

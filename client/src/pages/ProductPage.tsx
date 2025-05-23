@@ -8,6 +8,7 @@ import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import type { CartResponse } from "../fetchers/cart";
+import FeedbackModal from "../components/FeedbackModal";
 
 const ProductPage: React.FC = () => {
   const { productId } = useParams<{ productId: string }>();
@@ -16,6 +17,7 @@ const ProductPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isInCart, setIsInCart] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
 
   useEffect(() => {
     const fetchProductAndCart = async () => {
@@ -58,6 +60,15 @@ const ProductPage: React.FC = () => {
       console.error("Failed to add to cart:", error);
     } finally {
       setIsAddingToCart(false);
+    }
+  };
+
+  const handleFeedbackCreated = async () => {
+    try {
+      const productResponse = await products.getProductById(productId!);
+      setProduct(productResponse.data);
+    } catch (err) {
+      console.error("Failed to refresh product:", err);
     }
   };
 
@@ -109,15 +120,24 @@ const ProductPage: React.FC = () => {
         <h1 className={styles.productTitle}>{product.title}</h1>
         <p className={styles.productPrice}>${product.price}</p>
 
-        <button
-          className={`${styles.addToCartButton} ${
-            isInCart ? styles.addedToCart : ""
-          }`}
-          onClick={handleAddToCart}
-          disabled={isAddingToCart}
-        >
-          {isInCart ? "Added to Cart" : "Add to Cart"}
-        </button>
+        <div className={styles.buttonGroup}>
+          <button
+            className={`${styles.addToCartButton} ${
+              isInCart ? styles.addedToCart : ""
+            }`}
+            onClick={handleAddToCart}
+            disabled={isAddingToCart}
+          >
+            {isInCart ? "Added to Cart" : "Add to Cart"}
+          </button>
+
+          <button
+            className={styles.leaveFeedbackButton}
+            onClick={() => setShowFeedbackModal(true)}
+          >
+            Leave Feedback
+          </button>
+        </div>
 
         <div className={styles.feedbacks}>
           <h3>Customer Reviews</h3>
@@ -141,6 +161,14 @@ const ProductPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {showFeedbackModal && (
+        <FeedbackModal
+          productId={productId!}
+          onClose={() => setShowFeedbackModal(false)}
+          onFeedbackCreated={handleFeedbackCreated}
+        />
+      )}
     </div>
   );
 };

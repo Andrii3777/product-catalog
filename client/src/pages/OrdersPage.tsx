@@ -29,7 +29,7 @@ const OrdersPage: React.FC = () => {
   if (loading) return <div className={styles.loading}>Loading orders...</div>;
   if (error) return <div className={styles.error}>{error}</div>;
   if (!ordersData?.data?.length)
-    return <div className={styles.empty}>No orders found</div>;
+    return <div className={styles.empty}>You have no orders</div>;
 
   return (
     <div className={styles.container}>

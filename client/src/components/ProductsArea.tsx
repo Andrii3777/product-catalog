@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import type { Product } from "../fetchers/products/types";
 import ProductCard from "./ProductCard";
 import styles from "../css/ProductsArea.module.css";
+import ViewedProducts from "./ViewedProducts";
 
 interface ProductsAreaProps {
   title: string;
@@ -104,6 +105,9 @@ const ProductsArea: React.FC<ProductsAreaProps> = ({
             </button>
           </div>
         )}
+        <div>
+          <ViewedProducts />
+        </div>
       </div>
     </div>
   );

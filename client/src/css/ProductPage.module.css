@@ -57,6 +57,7 @@
   font-size: 1rem;
   cursor: pointer;
   margin: 1rem 0;
+  margin-right: 20px;
   width: 100%;
   max-width: 300px;
 }
@@ -132,10 +133,8 @@
   border-radius: 20px;
   font-size: 1rem;
   cursor: pointer;
-  margin: 1rem 0;
-  width: 100%;
-  max-width: 300px;
-  margin-left: 20px;
+  margin-bottom: 1rem;
+  max-width: 350px;
   transition: background-color 0.3s;
 }
 

@@ -11,6 +11,7 @@ import type { CartResponse } from "../fetchers/cart";
 import FeedbackModal from "../components/FeedbackModal";
 import { useSelector } from "react-redux";
 import type { RootState } from "../store/store";
+import { MessageSquare, ShoppingCart } from "lucide-react";
 
 const ProductPage: React.FC = () => {
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
@@ -131,6 +132,7 @@ const ProductPage: React.FC = () => {
             onClick={handleAddToCart}
             disabled={isAddingToCart || !isAuthenticated}
           >
+            <ShoppingCart size={20} style={{ marginRight: 8 }} />
             {!isAuthenticated
               ? "Login to Add to Cart"
               : isInCart
@@ -143,6 +145,7 @@ const ProductPage: React.FC = () => {
             onClick={() => setShowFeedbackModal(true)}
             disabled={!isAuthenticated}
           >
+            <MessageSquare size={20} style={{ marginRight: 8 }} />
             {!isAuthenticated ? "Login to Leave Feedback" : "Leave Feedback"}
           </button>
         </div>

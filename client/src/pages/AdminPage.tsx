@@ -3,6 +3,7 @@ import { useSelector } from "react-redux";
 import AdminCategories from "../components/admin/AdminCategories";
 import styles from "../css/admin/AdminPage.module.css";
 import type { RootState } from "../store/store";
+import AdminOrders from "../components/admin/AdminOrders";
 
 const AdminPage: React.FC = () => {
   const {
@@ -53,7 +54,7 @@ const AdminPage: React.FC = () => {
         </div>
 
         <div className={styles.rightColumn}>
-          <div className={styles.section}>{/* <AdminOrders /> */}</div>
+          <div className={styles.section}>{<AdminOrders />}</div>
         </div>
       </div>
     </div>

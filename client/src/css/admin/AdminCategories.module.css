@@ -1,6 +1,9 @@
 .container {
   padding: 20px;
   margin: 0 auto;
+  max-width: 1200px;
+  max-height: 50vh;
+  overflow-y: auto;
 }
 
 .header {

@@ -99,7 +99,7 @@ export class OrderService {
 
   async getAllOrders(): Promise<Order[]> {
     return this.orderRepository.find({
-      relations: ['user', 'items', 'items.product'],
+      relations: ['user', 'items', 'items.product', 'items.product.images'],
       order: { createdAt: 'DESC' },
     });
   }

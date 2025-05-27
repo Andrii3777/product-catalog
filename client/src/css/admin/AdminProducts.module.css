@@ -1,0 +1,42 @@
+.container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.error {
+  color: #ff4d4f;
+  text-align: center;
+  padding: 20px;
+}
+
+.pagination {
+  margin: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.updateButton {
+  padding: 5px 10px;
+  background-color: #000000;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.updateButton:hover {
+  background-color: #666666;
+}
+
+.deleteButton {
+  padding: 5px 10px;
+  background-color: #ff1100;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.deleteButton:hover {
+  background-color: #d32f2f;
+}

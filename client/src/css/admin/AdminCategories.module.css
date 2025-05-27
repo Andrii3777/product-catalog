@@ -1,8 +1,7 @@
 .container {
   padding: 20px;
   margin: 0 auto;
-  max-width: 1200px;
-  max-height: 50vh;
+  max-height: 100vh;
   overflow-y: auto;
 }
 
@@ -31,6 +30,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+  font-size: 0.9rem;
 }
 
 .categoryActions {

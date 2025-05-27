@@ -4,6 +4,7 @@ import AdminCategories from "../components/admin/AdminCategories";
 import styles from "../css/admin/AdminPage.module.css";
 import type { RootState } from "../store/store";
 import AdminOrders from "../components/admin/AdminOrders";
+import AdminProducts from "../components/admin/AdminProducts";
 
 const AdminPage: React.FC = () => {
   const {
@@ -45,16 +46,17 @@ const AdminPage: React.FC = () => {
       <h1 className={styles.title}>Admin Dashboard</h1>
 
       <div className={styles.content}>
-        <div className={styles.leftColumn}>
-          <div className={styles.section}>{/* <AdminProducts /> */}</div>
-
-          <div className={styles.section}>
-            <AdminCategories />
-          </div>
+        <div className={styles.fullWidthSection}>
+          <AdminProducts />
         </div>
 
-        <div className={styles.rightColumn}>
-          <div className={styles.section}>{<AdminOrders />}</div>
+        <div className={styles.bottomRow}>
+          <div className={styles.bottomLeft}>
+            <AdminOrders />
+          </div>
+          <div className={styles.bottomRight}>
+            <AdminCategories />
+          </div>
         </div>
       </div>
     </div>

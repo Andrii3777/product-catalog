@@ -7,6 +7,7 @@ import { SearchProvider } from "./context/SearchContext";
 import ProductPage from "./pages/ProductPage";
 import CartPage from "./pages/CartPage";
 import OrdersPage from "./pages/OrdersPage";
+import AdminPage from "./pages/AdminPage";
 
 function App() {
   return (
@@ -19,7 +20,7 @@ function App() {
             <Route path={PATH.CART} element={<CartPage />} />
             <Route path={PATH.ORDERS} element={<OrdersPage />} />
             <Route path={PATH.PRODUCT} element={<ProductPage />} />
-            <Route path={PATH.ADMIN} element={<div>Admin Page</div>} />
+            <Route path={PATH.ADMIN} element={<AdminPage />} />
             <Route path={PATH.POPULAR} element={<PopularProductsPage />} />
           </Routes>
         </MainLayout>

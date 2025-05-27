@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
 import { cart } from "../fetchers";
 import type { CartItem } from "../fetchers/cart/types";
 import CartItemCard from "../components/CartItemCard";
@@ -18,7 +17,6 @@ const CartPage: React.FC = () => {
   const { isAuthenticated, isLoading: isAuthLoading } = useSelector(
     (state: RootState) => state.auth
   );
-  const navigate = useNavigate();
 
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
@@ -93,19 +91,11 @@ const CartPage: React.FC = () => {
   };
 
   const handleCheckoutItem = (item: CartItem) => {
-    if (!isAuthenticated) {
-      navigate("/login");
-      return;
-    }
     setSelectedItem(item);
     setShowModal(true);
   };
 
   const handleCheckoutAll = () => {
-    if (!isAuthenticated) {
-      navigate("/login");
-      return;
-    }
     setSelectedItem(null);
     setShowModal(true);
   };
@@ -157,7 +147,6 @@ const CartPage: React.FC = () => {
               onQuantityChange={handleQuantityChange}
               onCheckout={handleCheckoutItem}
             />
-            // Note: You'll need to update CartItemCard to handle isAuthenticated prop
           ))
         )}
       </div>

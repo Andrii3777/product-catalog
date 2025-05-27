@@ -1,0 +1,90 @@
+.container {
+  padding: 20px;
+  margin: 0 auto;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.createButton {
+  padding: 8px 16px;
+  background-color: #00aa00;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.createButton:hover {
+  background-color: #388e3c;
+}
+
+.categoryName {
+  padding: 10px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.categoryActions {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.categoryItem {
+  min-width: max-content;
+}
+
+.childrenContainer {
+  margin-top: 5px;
+  border-left: 1px solid #ddd;
+  padding-left: 10px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.updateButton {
+  padding: 5px 10px;
+  background-color: #000000;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.updateButton:hover {
+  background-color: #666666;
+}
+
+.deleteButton {
+  padding: 5px 10px;
+  background-color: #ff1100;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.deleteButton:hover {
+  background-color: #d32f2f;
+}
+
+.children {
+  margin-left: 20px;
+  margin-top: 5px;
+}
+
+.loading,
+.error {
+  text-align: center;
+  padding: 20px;
+}
+
+.error {
+  color: #e53935;
+}

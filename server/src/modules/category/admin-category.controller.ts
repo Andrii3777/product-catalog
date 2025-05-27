@@ -103,4 +103,19 @@ export class AdminCategoryController {
       categories,
     );
   }
+
+  @Get('flat')
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Flat categories list retrieved successfully',
+  })
+  async getFlatCategories(): Promise<ResponseDto> {
+    const categories = await this.categoryService.getFlatCategories();
+    return formatResponse(
+      true,
+      HttpStatus.OK,
+      'Flat categories list retrieved successfully',
+      categories,
+    );
+  }
 }

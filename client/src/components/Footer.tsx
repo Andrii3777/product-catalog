@@ -10,32 +10,43 @@ const Footer: React.FC = () => {
       <nav className={styles.nav}>
         <ul className={styles.navList}>
           <li className={styles.navItem}>
-            <Link to={PATH.HOME} className={styles.navLink} title="Home">
-              <Home size={20} />
+            <Link to={PATH.HOME} className={styles.navLink}>
+              <div className={styles.iconWithLabel}>
+                <Home size={20} />
+                <span>Home</span>
+              </div>
             </Link>
           </li>
           <li className={styles.navItem}>
-            <Link
-              to={PATH.POPULAR}
-              className={styles.navLink}
-              title="Popular products"
-            >
-              <Star size={20} />
+            <Link to={PATH.POPULAR} className={styles.navLink}>
+              <div className={styles.iconWithLabel}>
+                <Star size={20} />
+                <span>Popular</span>
+              </div>
             </Link>
           </li>
-          <li className={styles.navItem} title="Cart">
+          <li className={styles.navItem}>
             <Link to={PATH.CART} className={styles.navLink}>
-              <ShoppingCart size={20} />
+              <div className={styles.iconWithLabel}>
+                <ShoppingCart size={20} />
+                <span>Cart</span>
+              </div>
             </Link>
           </li>
           <li className={styles.navItem}>
-            <Link to={PATH.ORDERS} className={styles.navLink} title="Orders">
-              <Package size={20} />
+            <Link to={PATH.ORDERS} className={styles.navLink}>
+              <div className={styles.iconWithLabel}>
+                <Package size={20} />
+                <span>Orders</span>
+              </div>
             </Link>
           </li>
           <li className={styles.navItem}>
-            <Link to={PATH.ADMIN} className={styles.navLink} title="Admin">
-              <ShieldCheck size={20} />
+            <Link to={PATH.ADMIN} className={styles.navLink}>
+              <div className={styles.iconWithLabel}>
+                <ShieldCheck size={20} />
+                <span>Admin</span>
+              </div>
             </Link>
           </li>
         </ul>

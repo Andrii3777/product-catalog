@@ -69,12 +69,12 @@ export class CategoryService {
       }
 
       // Check that the new parent category is not a descendant of the current category
-      const descendants = await this.categoryRepository.findDescendants(parent);
+      /* const descendants = await this.categoryRepository.findDescendants(parent);
       if (descendants.some((descendant) => descendant.id === category.id)) {
         throw new BadRequestException(
           'Parent category cannot be a descendant of the current category',
         );
-      }
+      } */
 
       category.parent = parent;
     }
@@ -133,8 +133,25 @@ export class CategoryService {
         stack.push(...current.children);
       }
     }
-    console.log('result: ', result);
 
     return result;
+  }
+
+  async getFlatCategories(): Promise<Category[]> {
+    const rootCategories = await this.categoryRepository.findRoots();
+
+    const allTrees = await Promise.all(
+      rootCategories.map((root) =>
+        this.categoryRepository.findDescendantsTree(root),
+      ),
+    );
+
+    const flatCategories: Category[] = [];
+    allTrees.forEach((tree) => {
+      const flattened = this.flattenTree(tree);
+      flatCategories.push(...flattened);
+    });
+
+    return flatCategories;
   }
 }

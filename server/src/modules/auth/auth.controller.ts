@@ -40,6 +40,8 @@ export class AuthController {
     return res.status(HttpStatus.CREATED).json(
       formatResponse(true, HttpStatus.CREATED, 'User signed up successfully', {
         userId: result.userId,
+        email: result.email,
+        role: result.role,
       }),
     );
   }
@@ -54,6 +56,8 @@ export class AuthController {
     return res.status(HttpStatus.OK).json(
       formatResponse(true, HttpStatus.OK, 'User logged in successfully', {
         userId: result.userId,
+        email: result.email,
+        role: result.role,
       }),
     );
   }
@@ -96,6 +100,8 @@ export class AuthController {
     return res.status(HttpStatus.OK).json(
       formatResponse(true, HttpStatus.OK, 'Tokens refreshed successfully', {
         userId: result.userId,
+        email: result.email,
+        role: result.role,
       }),
     );
   }
@@ -111,6 +117,8 @@ export class AuthController {
   async verify(@Req() req: Request) {
     return formatResponse(true, HttpStatus.OK, 'User is authenticated', {
       userId: req.user?.id,
+      email: req.user?.email,
+      role: req.user?.role,
     });
   }
 }

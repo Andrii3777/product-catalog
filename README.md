@@ -399,7 +399,9 @@ Registers a new user and generates JWT access and refresh tokens.
     "code": 201,
     "message": "User signed up successfully",
     "data": {
-      "userId": "550e8400-e29b-41d4-a716-446655440000"
+      "userId": "550e8400-e29b-41d4-a716-446655440000",
+      "email": "user@example.com",
+      "role": "USER"
     }
   }
   ```
@@ -443,7 +445,9 @@ Authenticates a user with email and password, generating JWT access and refresh 
     "code": 200,
     "message": "User logged in successfully",
     "data": {
-      "userId": "550e8400-e29b-41d4-a716-446655440000"
+      "userId": "550e8400-e29b-41d4-a716-446655440000",
+      "email": "user@example.com",
+      "role": "USER"
     }
   }
   ```
@@ -520,7 +524,9 @@ Generates new access and refresh tokens using the provided refresh token in cook
     "code": 200,
     "message": "Tokens refreshed successfully",
     "data": {
-      "userId": "550e8400-e29b-41d4-a716-446655440000"
+      "userId": "550e8400-e29b-41d4-a716-446655440000",
+      "email": "user@example.com",
+      "role": "USER"
     }
   }
   ```
@@ -567,7 +573,9 @@ Verifies if the user is authenticated by checking the `accessToken` cookie.
     "code": 200,
     "message": "User is authenticated",
     "data": {
-      "userId": "550e8400-e29b-41d4-a716-446655440000"
+      "userId": "550e8400-e29b-41d4-a716-446655440000",
+      "email": "user@example.com",
+      "role": "USER"
     }
   }
   ```

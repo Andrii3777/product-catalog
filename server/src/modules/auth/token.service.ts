@@ -88,6 +88,8 @@ export class TokenService {
 
     return {
       userId: user.id,
+      email: user.email,
+      role: user.role,
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
     };

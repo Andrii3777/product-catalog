@@ -11,7 +11,7 @@ import type {
  * @throws {AxiosError} When request fails
  */
 export const getRecommendedProducts = async (
-  params?: RecommendedProductsParams,
+  params?: RecommendedProductsParams
 ): Promise<RecommendedProductsResponse> => {
   try {
     const response = await api.get<RecommendedProductsResponse>(
@@ -21,10 +21,9 @@ export const getRecommendedProducts = async (
           page: params?.page || 1,
           limit: params?.limit || 12,
         },
-      },
+      }
     );
 
-    console.log("Recommended products", response.data);
     return response.data;
   } catch (error) {
     console.error("Failed to fetch recommended products:", error);

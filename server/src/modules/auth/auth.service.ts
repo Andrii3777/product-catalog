@@ -36,6 +36,8 @@ export class AuthService {
 
     return {
       userId: newUser.id,
+      email: newUser.email,
+      role: newUser.role,
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
     };
@@ -59,6 +61,8 @@ export class AuthService {
 
     return {
       userId: user.id,
+      email: user.email,
+      role: user.role,
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
     };

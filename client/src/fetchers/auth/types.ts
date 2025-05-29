@@ -1,10 +1,12 @@
 export interface AuthResponse {
-  ok: boolean;
-  code: number;
+  status: boolean;
+  statusCode: number;
   message: string;
   data: {
     userId: string;
-  } | null;
+    email: string;
+    role: string;
+  };
 }
 
 export interface LoginData {

@@ -24,17 +24,23 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onAuthSuccess }) => {
     setError("");
 
     try {
+      let response;
       if (isLoginMode) {
-        await auth.login({ email, password });
+        response = await auth.login({ email, password });
       } else {
-        await auth.signup({ email, password, name });
+        response = await auth.signup({ email, password, name });
       }
-      dispatch(setAuthState(true));
+
+      dispatch(
+        setAuthState({
+          isAuthenticated: true,
+          user: response.data,
+        })
+      );
       onAuthSuccess();
       onClose();
     } catch (err) {
       if (axios.isAxiosError(err)) {
-        console.log("err: ", err);
         setError(err.response?.data?.message || "Authentication failed");
       } else {
         setError("Authentication failed");

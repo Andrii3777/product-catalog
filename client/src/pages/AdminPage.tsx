@@ -10,24 +10,26 @@ const AdminPage: React.FC = () => {
   const {
     isAuthenticated,
     isLoading: isAuthLoading,
-    /* user, */
+    user,
   } = useSelector((state: RootState) => state.auth);
 
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     if (!isAuthLoading) {
-      if (!isAuthenticated /*  || user?.role !== "admin" */) {
-        setError("Access denied. You must be an admin to view this page.");
-        setLoading(false);
-        return;
+      if (!isAuthenticated) {
+        setMessage("Access denied. You must be logged in to view this page.");
+      } else if (user?.role !== "ADMIN") {
+        setMessage("Access denied. You must be an admin to view this page.");
+      } else {
+        setIsAdmin(true);
+        setMessage(null);
       }
-
-      setError(null);
       setLoading(false);
     }
-  }, [isAuthenticated, isAuthLoading /* , user */]);
+  }, [isAuthenticated, isAuthLoading, user]);
 
   if (isAuthLoading) {
     return <div className={styles.loading}>Checking authentication...</div>;
@@ -37,18 +39,39 @@ const AdminPage: React.FC = () => {
     return <div className={styles.loading}>Loading admin dashboard...</div>;
   }
 
-  if (error) {
-    return <div className={styles.error}>{error}</div>;
+  if (message) {
+    return (
+      <div className={styles.container}>
+        <div className={styles.error}>
+          {message}
+          {isAuthenticated && user?.role !== "ADMIN" && (
+            <p className={styles.suggestion}>
+              Please contact system administrator if you believe this is an
+              error.
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return null;
   }
 
   return (
     <div className={styles.container}>
       <h1 className={styles.title}>Admin Dashboard</h1>
+      <p className={styles.welcome}>
+        Welcome, {user?.email}! You have administrator privileges.
+      </p>
 
       <div className={styles.content}>
-        <div className={styles.fullWidthSection}>
-          <AdminProducts />
-        </div>
+        {
+          <div className={styles.fullWidthSection}>
+            <AdminProducts />
+          </div>
+        }
 
         <div className={styles.bottomRow}>
           <div className={styles.bottomLeft}>

@@ -7,7 +7,7 @@ import styles from "../css/Header.module.css";
 import { setAuthModalHandler } from "../helpers/authInterceptorHelper";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../store/store";
-import { setAuthState } from "../store/slices/authSlice";
+import { logout, setAuthState } from "../store/slices/authSlice";
 
 const Header: React.FC = () => {
   const dispatch = useDispatch();
@@ -22,31 +22,38 @@ const Header: React.FC = () => {
     setAuthModalHandler(setShowAuthModal);
   }, []);
 
-  // Sync searchInput with searchQuery
   useEffect(() => {
     if (searchQuery === "") {
-      setSearchInput(""); // Clear input when searchQuery is cleared
+      setSearchInput("");
     }
   }, [searchQuery]);
 
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        await auth.verifyAuth();
-        dispatch(setAuthState(true));
-      } catch (error) {
-        console.error("Auth verification failed:", error);
-        dispatch(setAuthState(false));
-      }
-    };
+  const verifyAuthentication = async () => {
+    try {
+      const response = await auth.verifyAuth();
+      dispatch(
+        setAuthState({
+          isAuthenticated: true,
+          user: response.data,
+        })
+      );
+      return true;
+    } catch (error) {
+      console.error("Auth verification failed:", error);
+      dispatch(setAuthState({ isAuthenticated: false, user: null }));
+      return false;
+    }
+  };
 
-    checkAuth();
+  useEffect(() => {
+    verifyAuthentication();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch]);
 
   const handleAuthClick = () => {
     if (isAuthenticated) {
       auth.logout().then(() => {
-        dispatch(setAuthState(false));
+        dispatch(logout());
       });
     } else {
       setShowAuthModal(true);
@@ -54,7 +61,7 @@ const Header: React.FC = () => {
   };
 
   const handleAuthSuccess = () => {
-    dispatch(setAuthState(true));
+    verifyAuthentication();
   };
 
   const handleSearch = () => {
@@ -70,8 +77,8 @@ const Header: React.FC = () => {
   };
 
   const handleClearSearch = () => {
-    clearSearch(); // Clear searchQuery in context
-    setSearchInput(""); // Clear input field
+    clearSearch();
+    setSearchInput("");
   };
 
   if (isLoading) return null;

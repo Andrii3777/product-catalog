@@ -15,7 +15,6 @@ const OrderCard: React.FC<OrderCardProps> = ({
   isAdmin = false,
   onStatusChange,
 }) => {
-  console.log(order);
   const totalPrice = order.items.reduce(
     (sum, item) => sum + Number(item.totalPrice),
     0

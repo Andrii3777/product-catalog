@@ -61,7 +61,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({
               value={parentId || ""}
               onChange={(e) => setParentId(e.target.value || null)}
             >
-              <option value="">-- No parent --</option>
+              <option value="">-- Select new parent category --</option>
               {categories
                 .filter((cat) => cat.id !== currentCategoryId)
                 .map(({ id, name }) => (
@@ -238,7 +238,7 @@ const AdminCategories: React.FC = () => {
         <CategoryModal
           mode={modalState.mode}
           initialName={modalState.currentCategory?.name || ""}
-          initialParentId={modalState.currentCategory?.parent?.id || null}
+          initialParentId={modalState.currentCategory?.parentId || null}
           categories={flatCategories}
           currentCategoryId={modalState.currentCategory?.id}
           onSubmit={

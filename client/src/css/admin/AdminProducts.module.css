@@ -1,6 +1,5 @@
 .container {
-  width: 100%;
-  overflow-x: auto;
+  margin: 0px 20px;
 }
 
 .error {
@@ -13,6 +12,26 @@
   margin: 10px;
   display: flex;
   justify-content: flex-end;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0px;
+}
+
+.createButton {
+  padding: 8px 16px;
+  background-color: #00aa00;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.createButton:hover {
+  background-color: #388e3c;
 }
 
 .updateButton {
@@ -39,4 +58,17 @@
 
 .deleteButton:hover {
   background-color: #d32f2f;
+}
+
+.uploadButton {
+  background-color: #faab0d;
+  color: white;
+  border: none;
+  padding: 5px 10px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.uploadButton:hover {
+  background-color: #fbbd2d;
 }

@@ -1,13 +1,17 @@
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect } from "react";
 import { admin } from "../../fetchers";
 import { Table, Pagination, Switch, Image, Space, message } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import env from "../../configs/config";
 import styles from "../../css/admin/AdminProducts.module.css";
+import type { Category } from "../../fetchers/categories";
 import type { Product } from "../../fetchers/products";
+import AdminImageModal from "./AdminImageModal";
+import AdminProductModal from "./AdminProductModal";
 
 const AdminProducts: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pagination, setPagination] = useState({
@@ -16,17 +20,32 @@ const AdminProducts: React.FC = () => {
     total: 0,
     totalPages: 1,
   });
+  const [updateModalState, setUpdateModalState] = useState({
+    show: false,
+    currentProduct: null as Product | null,
+  });
+  const [createModalState, setCreateModalState] = useState({
+    show: false,
+  });
+  const [imageModalState, setImageModalState] = useState({
+    show: false,
+    productId: "",
+  });
 
   const fetchProducts = async (page: number = 1, limit: number = 5) => {
     try {
       setLoading(true);
-      const response = await admin.products.getAdminProducts(page, limit);
-      setProducts(response.data.data);
+      const [productsResponse, categoriesResponse] = await Promise.all([
+        admin.products.getAdminProducts(page, limit),
+        admin.categories.getFlatCategories(),
+      ]);
+      setProducts(productsResponse.data.data);
+      setCategories(categoriesResponse.data);
       setPagination({
         page,
         limit,
-        total: response.data.pagination.total,
-        totalPages: response.data.pagination.totalPages,
+        total: productsResponse.data.pagination.total,
+        totalPages: productsResponse.data.pagination.totalPages,
       });
     } catch (err) {
       setError("Failed to load products");
@@ -69,6 +88,52 @@ const AdminProducts: React.FC = () => {
     } catch (error) {
       message.error("Failed to delete product");
       console.error(error);
+    }
+  };
+
+  const handleUpdateSubmit = async (data: {
+    title: string;
+    description: string;
+    price: number;
+    categoryId: string;
+  }) => {
+    if (!updateModalState.currentProduct) return;
+
+    try {
+      setLoading(true);
+      await admin.products.updateProduct(
+        updateModalState.currentProduct.id,
+        data
+      );
+      message.success("Product updated successfully");
+      fetchProducts(pagination.page, pagination.limit);
+      setUpdateModalState({ show: false, currentProduct: null });
+    } catch (error) {
+      message.error("Failed to update product");
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCreateSubmit = async () => {
+    try {
+      message.success("Product created successfully");
+      fetchProducts(pagination.page, pagination.limit);
+      setCreateModalState({ show: false });
+    } catch (error) {
+      message.error("Failed to create product");
+      console.error(error);
+    }
+  };
+
+  const handleImageUploadSubmit = async () => {
+    try {
+      message.success("Images uploaded successfully");
+      fetchProducts(pagination.page, pagination.limit);
+      setImageModalState({ show: false, productId: "" });
+    } catch (error) {
+      console.error("Failed to upload images:", error);
     }
   };
 
@@ -158,10 +223,20 @@ const AdminProducts: React.FC = () => {
       render: (_, record) => (
         <Space size="middle">
           <button
-            /* onClick={() => openUpdateModal(record)} */
+            onClick={() =>
+              setUpdateModalState({ show: true, currentProduct: record })
+            }
             className={styles.updateButton}
           >
             Update
+          </button>
+          <button
+            onClick={() =>
+              setImageModalState({ show: true, productId: record.id })
+            }
+            className={styles.uploadButton}
+          >
+            Upload Images
           </button>
           <button
             onClick={() => handleDelete(record.id)}
@@ -171,7 +246,7 @@ const AdminProducts: React.FC = () => {
           </button>
         </Space>
       ),
-      width: 180,
+      width: 280,
     },
   ];
 
@@ -181,13 +256,22 @@ const AdminProducts: React.FC = () => {
 
   return (
     <div className={styles.container}>
+      <div className={styles.header}>
+        <h2>Products</h2>
+        <button
+          onClick={() => setCreateModalState({ show: true })}
+          className={styles.createButton}
+        >
+          Create New Product
+        </button>
+      </div>
       <Table
         columns={columns}
         dataSource={products}
         rowKey="id"
         loading={loading}
         pagination={false}
-        /* scroll={{ x: 1500 }} */
+        scroll={{ x: 1000 }}
       />
       <div className={styles.pagination}>
         <Pagination
@@ -199,6 +283,37 @@ const AdminProducts: React.FC = () => {
           pageSizeOptions={["5", "10", "20", "50", "100"]}
         />
       </div>
+      {createModalState.show && (
+        <AdminProductModal
+          mode="create"
+          categories={categories}
+          onSubmit={handleCreateSubmit}
+          onClose={() => setCreateModalState({ show: false })}
+          loading={loading}
+          error={error}
+        />
+      )}
+
+      {updateModalState.show && updateModalState.currentProduct && (
+        <AdminProductModal
+          mode="update"
+          product={updateModalState.currentProduct}
+          categories={categories}
+          onSubmit={handleUpdateSubmit}
+          onClose={() =>
+            setUpdateModalState({ show: false, currentProduct: null })
+          }
+          loading={loading}
+          error={error}
+        />
+      )}
+      {imageModalState.show && (
+        <AdminImageModal
+          productId={imageModalState.productId}
+          onClose={() => setImageModalState({ show: false, productId: "" })}
+          onSubmit={handleImageUploadSubmit}
+        />
+      )}
     </div>
   );
 };

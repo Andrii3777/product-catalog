@@ -1,5 +1,19 @@
 import type { Product } from "../../products";
 
+export interface CreateProductPayload {
+  title: string;
+  description: string;
+  price: number;
+  categoryId: string;
+}
+
+export interface CreateProductResponse {
+  ok: boolean;
+  code: number;
+  message: string;
+  data: Product;
+}
+
 export interface UpdateProductPayload {
   title?: string;
   description?: string;

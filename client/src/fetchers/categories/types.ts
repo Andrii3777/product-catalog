@@ -2,10 +2,7 @@ export interface Category {
   id: string;
   name: string;
   children: Category[];
-  parent?: {
-    id: string;
-    name: string;
-  };
+  parentId: string | null;
   createdAt: string;
 }
 

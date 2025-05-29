@@ -1,0 +1,101 @@
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1001;
+}
+
+.modal {
+  background: #fcfcff;
+  background: linear-gradient(
+    239deg,
+    rgba(252, 252, 255, 1) 0%,
+    rgba(227, 227, 255, 1) 47%,
+    rgba(179, 241, 255, 1) 100%
+  );
+  padding: 30px;
+  border-radius: 20px;
+  width: 450px;
+  max-width: 90%;
+  max-height: 80vh;
+  position: relative;
+  overflow-y: auto;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.closeButton {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: #666;
+}
+
+.closeButton:hover {
+  color: #333;
+}
+
+.uploadInfo {
+  margin-bottom: 16px;
+  color: #666;
+  font-size: 13px;
+}
+
+.uploadInfo p {
+  margin: 4px 0;
+}
+
+.error {
+  color: #ff4d4f;
+  margin: 16px 0;
+  text-align: center;
+}
+
+.modalFooter {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+.submitButton {
+  width: 100%;
+  padding: 12px;
+
+  background-color: #000000;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.submitButton:hover {
+  background-color: #666666;
+}
+
+.submitButton:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+}
+
+.ant-upload-list-picture-card .ant-upload-list-item {
+  width: 100px;
+  height: 100px;
+}
+
+.ant-upload.ant-upload-select-picture-card {
+  width: 100px;
+  height: 100px;
+  margin-right: 8px;
+  margin-bottom: 8px;
+}

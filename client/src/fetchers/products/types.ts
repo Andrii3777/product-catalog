@@ -1,3 +1,5 @@
+import type { Category } from "../categories";
+
 export interface Product {
   id: string;
   title: string;
@@ -5,7 +7,7 @@ export interface Product {
   price: number;
   views: number;
   isRecommended: boolean;
-  categories: string[];
+  categories: Category[];
   images: Image[];
   createdAt: string;
   updatedAt: string;

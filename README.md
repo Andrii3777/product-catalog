@@ -2806,6 +2806,21 @@ $ npm install
 $ npm run dev
 ```
 
+## Running the app with DOCKER
+
+```bash
+# create .env file in the root of the project (use .env.example in the root of the project) and define all environment variables
+
+# run the docker containers
+$ docker-compose up -d
+
+# run migrations
+$ docker-compose exec server npm run migration:run
+
+# run the docker containers and rebuild images if they have changed
+$ docker-compose up -d --build
+```
+
 ## Shutdown
 
 ```bash

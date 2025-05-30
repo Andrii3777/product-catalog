@@ -4,7 +4,7 @@ services:
     image: postgres:latest
     container_name: postgres-product-catalog
     ports:
-      - "5432:5432"
+      - "19301:5431"
     networks:
       - product-catalog-network
     environment:
@@ -28,7 +28,7 @@ services:
       dockerfile: Dockerfile
     container_name: product-catalog-server
     ports:
-      - "${APP_PORT}:${APP_PORT}"
+      - "19302:3001"
     networks:
       - product-catalog-network
     environment:
@@ -46,8 +46,7 @@ services:
       POSTGRES_DATABASE: "${POSTGRES_DATABASE}"
       CLIENT_URL: "${CLIENT_URL}"
     depends_on:
-      postgres:
-        condition: service_healthy
+      - postgres
     restart: always
 
   # Client service
@@ -57,7 +56,7 @@ services:
       dockerfile: Dockerfile
     container_name: product-catalog-client
     ports:
-      - "5173:5173"
+      - "19303:5173"
     environment:
       VITE_BASE_URL: "${VITE_BASE_URL}"
       VITE_BASE_PATH: "${VITE_BASE_PATH}"
@@ -73,7 +72,7 @@ services:
     image: adminer
     container_name: adminer
     ports:
-      - "8080:8080"
+      - "19304:8080"
     networks:
       - product-catalog-network
     depends_on:

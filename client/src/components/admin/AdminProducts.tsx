@@ -116,14 +116,23 @@ const AdminProducts: React.FC = () => {
     }
   };
 
-  const handleCreateSubmit = async () => {
+  const handleCreateSubmit = async (data: {
+    title: string;
+    description: string;
+    price: number;
+    categoryId: string;
+  }) => {
     try {
+      setLoading(true);
+      await admin.products.createProduct(data);
       message.success("Product created successfully");
       fetchProducts(pagination.page, pagination.limit);
       setCreateModalState({ show: false });
     } catch (error) {
       message.error("Failed to create product");
       console.error(error);
+    } finally {
+      setLoading(false);
     }
   };
 

@@ -18,9 +18,9 @@ const HomePage: React.FC = () => {
   // Filter states
   const [minPrice, setMinPrice] = useState<number | undefined>();
   const [maxPrice, setMaxPrice] = useState<number | undefined>();
-  const [sortBy, setSortBy] = useState<
-    "price" | "title" | "createdAt" | "views"
-  >("createdAt");
+  const [sortBy, setSortBy] = useState<"price" | "title" | "createdAt">(
+    "createdAt"
+  );
   const [order, setOrder] = useState<"ASC" | "DESC">("DESC");
 
   // Fetch categories
@@ -127,16 +127,13 @@ const HomePage: React.FC = () => {
               <select
                 value={sortBy}
                 onChange={(e) =>
-                  setSortBy(
-                    e.target.value as "price" | "title" | "createdAt" | "views"
-                  )
+                  setSortBy(e.target.value as "price" | "title" | "createdAt")
                 }
                 className={styles.sortSelect}
               >
                 <option value="price">Price</option>
                 <option value="title">Title</option>
                 <option value="createdAt">Date</option>
-                <option value="views">Popularity</option>
               </select>
 
               <select

@@ -12,6 +12,21 @@ export const getCategoryProducts = async (
   categoryId: string,
   params?: CategoryProductsParams
 ): Promise<CategoryProductsResponse> => {
+  if (
+    (params?.minPrice !== undefined && params.minPrice < 0) ||
+    (params?.maxPrice !== undefined && params.maxPrice < 0)
+  ) {
+    throw new Error("Price cannot be negative");
+  }
+
+  if (
+    params?.minPrice !== undefined &&
+    params?.maxPrice !== undefined &&
+    params.minPrice > params.maxPrice
+  ) {
+    throw new Error("Minimum price cannot be greater than maximum price");
+  }
+
   try {
     const response = await api.get<CategoryProductsResponse>(
       `/products/category/${categoryId}`,

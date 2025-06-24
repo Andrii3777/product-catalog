@@ -45,6 +45,52 @@ const HomePage: React.FC = () => {
     setSelectedCategory(category);
   };
 
+  const handleMinPriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+
+    if (value === "") {
+      setMinPrice(undefined);
+      return;
+    }
+
+    // Convert to number and check for negative values
+    let numValue = Number(value);
+    if (isNaN(numValue)) return; // Ignore non-numeric values
+
+    // Disallow negative numbers
+    numValue = Math.max(0, numValue);
+
+    // If maxPrice is set, do not allow minPrice to be greater
+    if (maxPrice !== undefined && numValue > maxPrice) {
+      numValue = maxPrice;
+    }
+
+    setMinPrice(numValue);
+  };
+
+  const handleMaxPriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+
+    if (value === "") {
+      setMaxPrice(undefined);
+      return;
+    }
+
+    // Convert to number and check for negative values
+    let numValue = Number(value);
+    if (isNaN(numValue)) return; // Ignore non-numeric values
+
+    // Disallow negative numbers
+    numValue = Math.max(0, numValue);
+
+    // If minPrice is set, do not allow maxPrice to be less
+    if (minPrice !== undefined && numValue < minPrice) {
+      numValue = minPrice;
+    }
+
+    setMaxPrice(numValue);
+  };
+
   const handleClearFilters = () => {
     setMinPrice(undefined);
     setMaxPrice(undefined);
@@ -102,24 +148,20 @@ const HomePage: React.FC = () => {
               <input
                 type="number"
                 placeholder="Min price"
-                value={minPrice || ""}
-                onChange={(e) =>
-                  setMinPrice(
-                    e.target.value ? Number(e.target.value) : undefined
-                  )
-                }
+                value={minPrice !== undefined ? minPrice : ""}
+                onChange={handleMinPriceChange}
                 className={styles.priceInput}
+                min="0"
+                step="1"
               />
               <input
                 type="number"
                 placeholder="Max price"
-                value={maxPrice || ""}
-                onChange={(e) =>
-                  setMaxPrice(
-                    e.target.value ? Number(e.target.value) : undefined
-                  )
-                }
+                value={maxPrice !== undefined ? maxPrice : ""}
+                onChange={handleMaxPriceChange}
                 className={styles.priceInput}
+                min={minPrice !== undefined ? minPrice : "0"}
+                step="1"
               />
             </div>
 

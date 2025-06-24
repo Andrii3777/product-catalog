@@ -14,7 +14,7 @@ const HomePage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(
     null
   );
-
+  const [productsAreaKey, setProductsAreaKey] = useState(0);
   // Filter states
   const [minPrice, setMinPrice] = useState<number | undefined>();
   const [maxPrice, setMaxPrice] = useState<number | undefined>();
@@ -66,6 +66,7 @@ const HomePage: React.FC = () => {
     }
 
     setMinPrice(numValue);
+    setProductsAreaKey((prev) => prev + 1);
   };
 
   const handleMaxPriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -89,6 +90,7 @@ const HomePage: React.FC = () => {
     }
 
     setMaxPrice(numValue);
+    setProductsAreaKey((prev) => prev + 1);
   };
 
   const handleClearFilters = () => {
@@ -96,6 +98,7 @@ const HomePage: React.FC = () => {
     setMaxPrice(undefined);
     setSortBy("createdAt");
     setOrder("DESC");
+    setProductsAreaKey((prev) => prev + 1);
   };
 
   const renderCategory = (category: Category, depth = 0) => (
@@ -200,7 +203,7 @@ const HomePage: React.FC = () => {
         <div className={styles.productsContainer}>
           {selectedCategory ? (
             <ProductsArea
-              key={`category-${selectedCategory.id}`}
+              key={`category-${selectedCategory.id}-${productsAreaKey}`}
               title={`Products in "${selectedCategory.name}"`}
               fetchFunction={async (params) => {
                 const response = await products.getCategoryProducts(

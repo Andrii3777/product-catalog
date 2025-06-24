@@ -44,7 +44,7 @@ const OrderModal: React.FC<OrderModalProps> = ({
       onOrderCreated();
       onClose();
     } catch (err) {
-      setError("Failed to create order. Please try again.");
+      setError("Failed to create order. " + err);
       console.error(err);
     } finally {
       setLoading(false);

@@ -1,4 +1,10 @@
-import { IsNotEmpty, IsString, IsUUID, ArrayNotEmpty } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsString,
+  IsUUID,
+  ArrayNotEmpty,
+  Matches,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateOrderDto {
@@ -26,8 +32,15 @@ export class CreateOrderDto {
   @IsString()
   deliveryAddress: string;
 
-  @ApiProperty({ description: 'Contact phone number', example: '+1234567890' })
+  @ApiProperty({
+    description: 'Contact phone number',
+    example: '+1234567890',
+    pattern: '^\\+[1-9]\\d{1,14}$',
+  })
   @IsNotEmpty()
   @IsString()
+  @Matches(/^\+[1-9]\d{7,14}$/, {
+    message: 'Phone number must be in E.164 format (e.g., +1234567890)',
+  })
   contactPhone: string;
 }

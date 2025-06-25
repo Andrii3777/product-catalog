@@ -41,7 +41,7 @@ export class ProductService {
     };
   }
 
-  /*   async searchProducts(query: SearchQueryDto) {
+  async searchProducts(query: SearchQueryDto) {
     const { page, limit, query: searchQuery } = query;
 
     const [products, total] = await this.productRepository
@@ -64,9 +64,9 @@ export class ProductService {
         totalPages: Math.ceil(total / limit),
       },
     };
-  } */
+  }
 
-  async searchProducts(query: SearchQueryDto) {
+  /* async searchProducts(query: SearchQueryDto) {
     const { page, limit, query: searchQuery } = query;
 
     const [products, total] = await this.productRepository
@@ -89,7 +89,7 @@ export class ProductService {
         totalPages: Math.ceil(total / limit),
       },
     };
-  }
+  } */
 
   async getPopularProducts(query: PopularQueryDto) {
     const { page, limit, period } = query;

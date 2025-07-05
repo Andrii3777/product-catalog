@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { orders } from "../fetchers";
-import type { CartItem } from "../fetchers/cart/types";
 import env from "../configs/config";
 import styles from "../css/OrderModal.module.css";
+import type { CartItem } from "../fetchers/cart";
 
 interface OrderModalProps {
   cartItems: CartItem[];

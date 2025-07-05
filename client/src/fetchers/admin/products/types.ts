@@ -1,4 +1,5 @@
-import type { Product } from "../../products";
+import type { BaseResponse, Pagination } from "../../types";
+import type { Product } from "../../products/types";
 
 export interface CreateProductPayload {
   title: string;
@@ -7,10 +8,7 @@ export interface CreateProductPayload {
   categoryId: string;
 }
 
-export interface CreateProductResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface CreateProductResponse extends BaseResponse {
   data: Product;
 }
 
@@ -21,40 +19,21 @@ export interface UpdateProductPayload {
   categoryId?: string;
 }
 
-export interface UpdateProductResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface UpdateProductResponse extends BaseResponse {
   data: Product;
 }
 
-export interface DeleteProductResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface DeleteProductResponse extends BaseResponse {
   data: null;
 }
 
-export interface Pagination {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
-export interface GetProductsResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface GetProductsResponse extends BaseResponse {
   data: {
     data: Product[];
     pagination: Pagination;
   };
 }
 
-export interface RecommendProductResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface RecommendProductResponse extends BaseResponse {
   data: Product;
 }

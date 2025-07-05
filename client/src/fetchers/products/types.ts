@@ -1,4 +1,5 @@
-import type { Category } from "../categories";
+import type { CategoryInfo } from "../categories/types";
+import type { BaseResponse, Image, Pagination } from "../types";
 
 export interface Product {
   id: string;
@@ -7,50 +8,27 @@ export interface Product {
   price: number;
   views: number;
   isRecommended: boolean;
-  categories: Category[];
+  categories: CategoryInfo[];
   images: Image[];
   createdAt: string;
   updatedAt: string;
 }
 
-export interface Image {
-  id: string;
-  originalPath: string;
-  previewPath: string;
-  fileSize: number;
-}
-
-export interface Pagination {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
-export interface RecommendedProductsResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface RecommendedProductsResponse extends BaseResponse {
   data: {
     data: Product[];
     pagination: Pagination;
   };
 }
 
-export interface PopularProductsResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface PopularProductsResponse extends BaseResponse {
   data: {
     data: Product[];
     pagination: Pagination;
   };
 }
 
-export interface SearchProductsResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface SearchProductsResponse extends BaseResponse {
   data: {
     data: Product[];
     pagination: Pagination;
@@ -87,26 +65,15 @@ export interface ProductDetails extends Product {
   feedbacks: Feedback[];
 }
 
-export interface ProductByIdResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface ProductByIdResponse extends BaseResponse {
   data: ProductDetails;
-}
-
-export interface CategoryInfo {
-  id: string;
-  name: string;
 }
 
 export interface CategoryProduct extends Omit<Product, "categories"> {
   categories: CategoryInfo[];
 }
 
-export interface CategoryProductsResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface CategoryProductsResponse extends BaseResponse {
   data: {
     data: Product[];
     pagination: Pagination;
@@ -128,10 +95,7 @@ export interface RecentlyViewedProduct {
   viewedAt: string;
 }
 
-export interface RecentlyViewedResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface RecentlyViewedResponse extends BaseResponse {
   data: RecentlyViewedProduct[];
 }
 

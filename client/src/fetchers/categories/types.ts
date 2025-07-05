@@ -1,3 +1,5 @@
+import type { BaseResponse } from "../types";
+
 export interface Category {
   id: string;
   name: string;
@@ -6,9 +8,11 @@ export interface Category {
   createdAt: string;
 }
 
-export interface CategoriesResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface CategoriesResponse extends BaseResponse {
   data: Category[];
+}
+
+export interface CategoryInfo {
+  id: string;
+  name: string;
 }

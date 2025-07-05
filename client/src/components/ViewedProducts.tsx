@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { products } from "../fetchers";
-import type { RecentlyViewedProduct } from "../fetchers/products/types";
 import ProductCard from "./ProductCard";
 import styles from "../css/ViewedProducts.module.css";
 import type { RootState } from "../store/store";
+import type { RecentlyViewedProduct } from "../fetchers/products";
 
 const ViewedProducts: React.FC = () => {
   const [recentlyViewed, setRecentlyViewed] = useState<RecentlyViewedProduct[]>(

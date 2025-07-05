@@ -1,3 +1,5 @@
+import type { BaseResponse, Image } from "../types";
+
 export interface CartItem {
   id: string;
   quantity: number;
@@ -12,17 +14,7 @@ export interface CartItem {
   createdAt: string;
 }
 
-interface Image {
-  id: string;
-  originalPath: string;
-  previewPath: string;
-  fileSize: number;
-}
-
-export interface CartResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface CartResponse extends BaseResponse {
   data: CartItem[];
 }
 
@@ -31,10 +23,7 @@ export interface AddToCartPayload {
   quantity: number;
 }
 
-export interface AddToCartResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface AddToCartResponse extends BaseResponse {
   data: CartItem;
 }
 
@@ -53,26 +42,17 @@ export interface UpdateCartResponseItem {
   message: string;
 }
 
-export interface UpdateCartResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface UpdateCartResponse extends BaseResponse {
   data: UpdateCartResponseItem[];
 }
 
-export interface RemoveFromCartResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface RemoveFromCartResponse extends BaseResponse {
   data: {
     message: string;
   };
 }
 
-export interface ClearCartResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface ClearCartResponse extends BaseResponse {
   data: {
     message: string;
   };

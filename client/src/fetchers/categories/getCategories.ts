@@ -1,4 +1,4 @@
-import { api } from "../../api/axios"; // Import the base api instance
+import { api } from "../../api/axios";
 import type { CategoriesResponse } from "./types";
 
 /**

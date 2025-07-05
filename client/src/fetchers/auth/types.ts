@@ -1,7 +1,6 @@
-export interface AuthResponse {
-  status: boolean;
-  statusCode: number;
-  message: string;
+import type { BaseResponse } from "../types";
+
+export interface AuthResponse extends BaseResponse {
   data: {
     userId: string;
     email: string;

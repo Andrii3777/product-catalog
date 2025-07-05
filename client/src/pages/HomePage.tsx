@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { categories, products } from "../fetchers";
-import type { Category } from "../fetchers/categories/types";
 import styles from "../css/HomePage.module.css";
 import ProductsArea from "../components/ProductsArea";
+import type { Category } from "../fetchers/categories";
 
 const HomePage: React.FC = () => {
   // Categories state

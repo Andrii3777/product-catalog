@@ -1,12 +1,7 @@
-import type { Product } from "../../products";
+import type { BaseResponse, UserInfo } from "../../types";
+import type { Product } from "../../products/types";
 
-export interface OrderUser {
-  id: string;
-  email: string;
-  name: string;
-}
-
-export interface OrderItem {
+export interface AdminOrderItem {
   id: string;
   productTitle: string;
   productPrice: number;
@@ -21,14 +16,11 @@ export interface AdminOrder {
   contactPhone: string;
   status: string;
   createdAt: string;
-  user: OrderUser;
-  items: OrderItem[];
+  user: UserInfo;
+  items: AdminOrderItem[];
 }
 
-export interface GetAdminOrdersResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface GetAdminOrdersResponse extends BaseResponse {
   data: AdminOrder[];
 }
 
@@ -36,10 +28,7 @@ export interface UpdateOrderStatusPayload {
   status: string;
 }
 
-export interface UpdateOrderStatusResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface UpdateOrderStatusResponse extends BaseResponse {
   data: {
     id: string;
     deliveryAddress: string;

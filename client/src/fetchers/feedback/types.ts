@@ -1,13 +1,4 @@
-export interface UserInfo {
-  id: string;
-  email: string;
-  name: string;
-}
-
-export interface ProductInfo {
-  id: string;
-  title: string;
-}
+import type { BaseResponse, UserInfo, ProductInfo } from "../types";
 
 export interface Feedback {
   id: string;
@@ -24,9 +15,6 @@ export interface CreateFeedbackPayload {
   message: string;
 }
 
-export interface CreateFeedbackResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface CreateFeedbackResponse extends BaseResponse {
   data: Feedback;
 }

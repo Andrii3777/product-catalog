@@ -1,5 +1,8 @@
 import { api } from "../../api/axios";
-import type { CategoryProductsResponse, CategoryProductsParams } from "./types";
+import type {
+  CategoryProductsResponse,
+  CategoryProductsParams,
+} from "./types";
 
 /**
  * Fetches products in a category (including subcategories)

@@ -1,8 +1,8 @@
 import React from "react";
-import type { Product } from "../fetchers/products/types";
 import env from "../configs/config";
 import styles from "../css/ProductCard.module.css";
 import { Link } from "react-router-dom";
+import type { Product } from "../fetchers/products";
 
 interface ProductCardProps {
   product: Product;

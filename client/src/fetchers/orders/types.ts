@@ -1,4 +1,5 @@
-import type { Product } from "../products";
+import type { BaseResponse } from "../types";
+import type { Product } from "../products/types";
 
 export interface OrderItem {
   id: string;
@@ -24,23 +25,14 @@ export interface CreateOrderPayload {
   contactPhone: string;
 }
 
-export interface CreateOrderResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface CreateOrderResponse extends BaseResponse {
   data: Order;
 }
 
-export interface GetOrderResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface GetOrderResponse extends BaseResponse {
   data: Order;
 }
 
-export interface GetOrdersResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface GetOrdersResponse extends BaseResponse {
   data: Order[];
 }

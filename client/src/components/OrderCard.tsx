@@ -1,8 +1,8 @@
 import React from "react";
 import env from "../configs/config";
 import styles from "../css/OrderCard.module.css";
-import type { Order } from "../fetchers/orders/types";
 import type { AdminOrder } from "../fetchers/admin/orders";
+import type { Order } from "../fetchers/orders";
 
 interface OrderCardProps {
   order: Order | AdminOrder;

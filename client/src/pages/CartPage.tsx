@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { cart } from "../fetchers";
-import type { CartItem } from "../fetchers/cart/types";
 import CartItemCard from "../components/CartItemCard";
 import OrderModal from "../components/OrderModal";
 import styles from "../css/CartPage.module.css";
 import type { RootState } from "../store/store";
+import type { CartItem } from "../fetchers/cart";
 
 const CartPage: React.FC = () => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);

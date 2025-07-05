@@ -1,18 +1,13 @@
-export interface UploadedImage {
-  id: string;
-  originalPath: string;
-  previewPath: string;
-  fileSize: number;
+import type { BaseResponse, Image } from "../../types";
+
+export interface UploadedImage extends Image {
   product: {
     id: string;
     title: string;
   };
 }
 
-export interface UploadImagesResponse {
-  ok: boolean;
-  code: number;
-  message: string;
+export interface UploadImagesResponse extends BaseResponse {
   data: UploadedImage[];
 }
 

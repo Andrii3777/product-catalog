@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { cart, products } from "../fetchers";
-import type { ProductDetails } from "../fetchers/products/types";
 import env from "../configs/config";
 import styles from "../css/ProductPage.module.css";
 import Slider from "react-slick";
@@ -12,6 +11,7 @@ import FeedbackModal from "../components/FeedbackModal";
 import { useSelector } from "react-redux";
 import type { RootState } from "../store/store";
 import { MessageSquare, ShoppingCart } from "lucide-react";
+import type { ProductDetails } from "../fetchers/products";
 
 const ProductPage: React.FC = () => {
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);

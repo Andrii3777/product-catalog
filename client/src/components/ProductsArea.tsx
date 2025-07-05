@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import type { Product } from "../fetchers/products/types";
 import ProductCard from "./ProductCard";
 import styles from "../css/ProductsArea.module.css";
 import ViewedProducts from "./ViewedProducts";
+import type { Product } from "../fetchers/products";
 
 interface ProductsAreaProps {
   title: string;

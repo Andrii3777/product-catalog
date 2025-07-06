@@ -1,4 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+  useMemo,
+} from "react";
 import ProductCard from "./ProductCard";
 import styles from "../css/ProductsArea.module.css";
 import ViewedProducts from "./ViewedProducts";
@@ -37,65 +43,68 @@ const ProductsArea: React.FC<ProductsAreaProps> = ({
   });
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const scrollToTop = useCallback(() => {
+    containerRef.current?.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  }, []);
+
   useEffect(() => {
-    if (containerRef.current) {
-      containerRef.current.scrollTo({
-        top: 0,
-        behavior: "smooth",
+    scrollToTop();
+  }, [pagination.page, scrollToTop]);
+
+  const fetchProducts = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetchFunction({
+        page: pagination.page,
+        limit: pagination.limit,
       });
+      setProducts(response.data);
+      setPagination((prev) => ({
+        ...prev,
+        total: response.pagination.total,
+        totalPages: response.pagination.totalPages,
+      }));
+    } catch (err) {
+      setError("Failed to load products");
+      console.error(err);
+    } finally {
+      setLoading(false);
     }
-  }, [pagination.page]);
+  }, [fetchFunction, pagination.page, pagination.limit]);
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const response = await fetchFunction({
-          page: pagination.page,
-          limit: pagination.limit,
-        });
-        setProducts(response.data);
-        setPagination((prev) => ({
-          ...prev,
-          total: response.pagination.total,
-          totalPages: response.pagination.totalPages,
-        }));
-      } catch (err) {
-        setError("Failed to load products");
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchProducts();
-  }, [pagination.page, pagination.limit, fetchFunction]);
+  }, [fetchProducts]);
 
-  const handlePageChange = (newPage: number) => {
+  const handlePageChange = useCallback((newPage: number) => {
     setPagination((prev) => ({ ...prev, page: newPage }));
-  };
+  }, []);
 
-  return (
-    <div className={styles.container} ref={containerRef}>
-      {/* {<h2 className={styles.contentTitle}>{title}</h2>} */}
+  const productsGridStyle = useMemo(
+    () => ({
+      gridTemplateColumns: `repeat(${columns}, 1fr)`,
+    }),
+    [columns]
+  );
 
-      <div className={styles.scrollableContent}>
-        {loading ? (
-          <div className={styles.loading}>Loading products...</div>
-        ) : error ? (
-          <div className={styles.error}>{error}</div>
-        ) : (
-          <div
-            className={styles.productsGrid}
-            style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}
-          >
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
-
+  const renderContent = useMemo(() => {
+    if (loading) {
+      return <div className={styles.loading}>Loading products...</div>;
+    }
+    if (error) {
+      return <div className={styles.error}>{error}</div>;
+    }
+    return (
+      <>
+        <div className={styles.productsGrid} style={productsGridStyle}>
+          {products.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
         {pagination.totalPages > 1 && (
           <div className={styles.pagination}>
             <button
@@ -118,9 +127,22 @@ const ProductsArea: React.FC<ProductsAreaProps> = ({
         <div>
           <ViewedProducts />
         </div>
-      </div>
+      </>
+    );
+  }, [
+    loading,
+    error,
+    products,
+    productsGridStyle,
+    pagination,
+    handlePageChange,
+  ]);
+
+  return (
+    <div className={styles.container} ref={containerRef}>
+      <div className={styles.scrollableContent}>{renderContent}</div>
     </div>
   );
 };
 
-export default ProductsArea;
+export default React.memo(ProductsArea);

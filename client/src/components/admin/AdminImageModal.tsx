@@ -1,13 +1,16 @@
-import { useState, useCallback } from "react";
-import { Upload } from "antd";
+import React, { useState, useCallback, useMemo } from "react";
+import { Upload, message } from "antd";
 import { UploadOutlined } from "@ant-design/icons";
 import type { UploadFile } from "antd/es/upload/interface";
 import styles from "../../css/admin/AdminUploadImageModal.module.css";
 import { uploadImages } from "../../fetchers/admin/images";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-const MAX_FILE_COUNT = 5;
-const ALLOWED_FILE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const FILE_LIMITS = {
+  MAX_SIZE: 5 * 1024 * 1024, // 5MB
+  MAX_COUNT: 5,
+  ALLOWED_TYPES: ["image/jpeg", "image/png", "image/webp"],
+  ALLOWED_EXTENSIONS: [".jpg", ".jpeg", ".png", ".webp"],
+};
 
 interface AdminImageModalProps {
   productId: string;
@@ -24,36 +27,42 @@ const AdminImageModal: React.FC<AdminImageModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
 
-  const generatePreview = (file: File): Promise<string> => {
+  const generatePreview = useCallback((file: File): Promise<string> => {
     return new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = (e) => resolve(e.target?.result as string);
       reader.readAsDataURL(file);
     });
-  };
+  }, []);
 
-  const validateFiles = (files: File[]) => {
+  const validateFiles = useCallback((files: File[]): boolean => {
     const errors: string[] = [];
 
-    if (files.length > MAX_FILE_COUNT) {
-      errors.push(`Maximum ${MAX_FILE_COUNT} files allowed`);
+    if (files.length > FILE_LIMITS.MAX_COUNT) {
+      errors.push(`Maximum ${FILE_LIMITS.MAX_COUNT} files allowed`);
     }
 
     files.forEach((file) => {
-      if (!ALLOWED_FILE_TYPES.includes(file.type)) {
-        errors.push(`File ${file.name} has unsupported format`);
+      if (!FILE_LIMITS.ALLOWED_TYPES.includes(file.type)) {
+        errors.push(
+          `File ${
+            file.name
+          }: Unsupported format (${FILE_LIMITS.ALLOWED_EXTENSIONS.join(", ")})`
+        );
       }
 
-      if (file.size > MAX_FILE_SIZE) {
+      if (file.size > FILE_LIMITS.MAX_SIZE) {
         errors.push(
-          `File ${file.name} exceeds ${MAX_FILE_SIZE / 1024 / 1024}MB limit`
+          `File ${file.name} exceeds ${
+            FILE_LIMITS.MAX_SIZE / 1024 / 1024
+          }MB limit`
         );
       }
     });
 
     setValidationErrors(errors);
     return errors.length === 0;
-  };
+  }, []);
 
   const handleUpload = useCallback(async () => {
     const files = fileList
@@ -73,82 +82,123 @@ const AdminImageModal: React.FC<AdminImageModalProps> = ({
         images: files,
       });
 
+      message.success("Images uploaded successfully");
       onSubmit();
       onClose();
+    } catch (error) {
+      message.error("Failed to upload images");
+      console.error("Upload error:", error);
     } finally {
       setLoading(false);
     }
-  }, [fileList, productId, onClose, onSubmit]);
+  }, [fileList, productId, validateFiles, onSubmit, onClose]);
 
-  const beforeUpload = (file: File) => {
-    const isAllowedType = ALLOWED_FILE_TYPES.includes(file.type);
-    const isWithinSizeLimit = file.size <= MAX_FILE_SIZE;
-    const isWithinCountLimit = fileList.length < MAX_FILE_COUNT;
+  const beforeUpload = useCallback(
+    (file: File) => {
+      const isValidType = FILE_LIMITS.ALLOWED_TYPES.includes(file.type);
+      const isValidSize = file.size <= FILE_LIMITS.MAX_SIZE;
+      const isWithinCount = fileList.length < FILE_LIMITS.MAX_COUNT;
 
-    if (!isAllowedType || !isWithinSizeLimit || !isWithinCountLimit) {
-      return Upload.LIST_IGNORE;
-    }
+      if (!isValidType) {
+        message.error(
+          `You can only upload ${FILE_LIMITS.ALLOWED_EXTENSIONS.join(
+            ", "
+          )} files`
+        );
+      } else if (!isValidSize) {
+        message.error(
+          `Image must be smaller than ${FILE_LIMITS.MAX_SIZE / 1024 / 1024}MB!`
+        );
+      } else if (!isWithinCount) {
+        message.error(`Maximum ${FILE_LIMITS.MAX_COUNT} files allowed`);
+      }
 
-    return false;
-  };
+      return !(isValidType && isValidSize && isWithinCount)
+        ? Upload.LIST_IGNORE
+        : false;
+    },
+    [fileList.length]
+  );
 
-  const handleChange = async ({ fileList }: { fileList: UploadFile[] }) => {
-    const limitedFileList = fileList.slice(-MAX_FILE_COUNT);
+  const handleChange = useCallback(
+    async ({ fileList: newFileList }: { fileList: UploadFile[] }) => {
+      const limitedFileList = newFileList.slice(-FILE_LIMITS.MAX_COUNT);
 
-    const updatedFileList = await Promise.all(
-      limitedFileList.map(async (file) => {
-        if (file.originFileObj && !file.thumbUrl) {
-          const preview = await generatePreview(file.originFileObj);
-          return {
-            ...file,
-            thumbUrl: preview,
-            status: "done",
-          };
-        }
-        return file;
-      })
-    );
+      const updatedFileList = await Promise.all(
+        limitedFileList.map(async (file) => {
+          if (file.originFileObj && !file.thumbUrl) {
+            const preview = await generatePreview(file.originFileObj);
+            return {
+              ...file,
+              thumbUrl: preview,
+              status: "done",
+            };
+          }
+          return file;
+        })
+      );
 
-    setFileList(updatedFileList as UploadFile[]);
+      setFileList(updatedFileList as UploadFile[]);
+      validateFiles(
+        updatedFileList
+          .filter((f) => f.originFileObj)
+          .map((f) => f.originFileObj as File)
+      );
+    },
+    [generatePreview, validateFiles]
+  );
 
-    const files = updatedFileList
-      .filter((file) => file.originFileObj)
-      .map((file) => file.originFileObj as File);
-    validateFiles(files);
-  };
+  const handleRemove = useCallback(
+    (file: UploadFile) => {
+      const newFileList = fileList.filter((item) => item.uid !== file.uid);
+      setFileList(newFileList);
+      validateFiles(
+        newFileList
+          .filter((f) => f.originFileObj)
+          .map((f) => f.originFileObj as File)
+      );
+      return true;
+    },
+    [fileList, validateFiles]
+  );
 
-  const handleRemove = (file: UploadFile) => {
-    const newFileList = fileList.filter((item) => item.uid !== file.uid);
-    setFileList(newFileList);
+  const uploadDisabled = useMemo(
+    () => fileList.length === 0 || loading || validationErrors.length > 0,
+    [fileList, loading, validationErrors]
+  );
 
-    const files = newFileList
-      .filter((f) => f.originFileObj)
-      .map((f) => f.originFileObj as File);
-    validateFiles(files);
-
-    return true;
-  };
+  const uploadInfo = useMemo(
+    () => (
+      <div className={styles.uploadInfo}>
+        <p>Max files: {FILE_LIMITS.MAX_COUNT}</p>
+        <p>Max size per file: {FILE_LIMITS.MAX_SIZE / 1024 / 1024}MB</p>
+        <p>Allowed formats: {FILE_LIMITS.ALLOWED_EXTENSIONS.join(", ")}</p>
+      </div>
+    ),
+    []
+  );
 
   return (
     <div className={styles.modalOverlay}>
       <div className={styles.modal}>
-        <button className={styles.closeButton} onClick={onClose}>
+        <button
+          className={styles.closeButton}
+          onClick={onClose}
+          disabled={loading}
+          aria-label="Close modal"
+        >
           &times;
         </button>
         <h2>Upload Product Images</h2>
 
-        <div className={styles.uploadInfo}>
-          <p>Max files: {MAX_FILE_COUNT}</p>
-          <p>Max size per file: {MAX_FILE_SIZE / 1024 / 1024}MB</p>
-          <p>Allowed formats: JPEG, PNG, WEBP</p>
-        </div>
+        {uploadInfo}
 
         <Upload
           multiple
           beforeUpload={beforeUpload}
           onChange={handleChange}
           fileList={fileList}
-          accept={ALLOWED_FILE_TYPES.join(",")}
+          accept={FILE_LIMITS.ALLOWED_TYPES.join(",")}
           listType="picture-card"
           onRemove={handleRemove}
           showUploadList={{
@@ -156,8 +206,9 @@ const AdminImageModal: React.FC<AdminImageModalProps> = ({
             showRemoveIcon: true,
             showDownloadIcon: false,
           }}
+          disabled={loading}
         >
-          {fileList.length >= MAX_FILE_COUNT ? null : (
+          {fileList.length >= FILE_LIMITS.MAX_COUNT ? null : (
             <div>
               <UploadOutlined style={{ fontSize: 20 }} />
               <div style={{ marginTop: 8 }}>Upload</div>
@@ -166,7 +217,7 @@ const AdminImageModal: React.FC<AdminImageModalProps> = ({
         </Upload>
 
         {validationErrors.length > 0 && (
-          <div className={styles.validationErrors}>
+          <div className={styles.validationErrors} role="alert">
             {validationErrors.map((error, index) => (
               <div key={index} className={styles.validationError}>
                 {error}
@@ -179,9 +230,7 @@ const AdminImageModal: React.FC<AdminImageModalProps> = ({
           <button
             className={styles.submitButton}
             onClick={handleUpload}
-            disabled={
-              fileList.length === 0 || loading || validationErrors.length > 0
-            }
+            disabled={uploadDisabled}
           >
             {loading ? "Uploading..." : "Upload Images"}
           </button>
@@ -191,4 +240,4 @@ const AdminImageModal: React.FC<AdminImageModalProps> = ({
   );
 };
 
-export default AdminImageModal;
+export default React.memo(AdminImageModal);

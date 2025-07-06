@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { auth } from "../fetchers";
 import { useSearch } from "../context/SearchContext";
@@ -28,7 +28,7 @@ const Header: React.FC = () => {
     }
   }, [searchQuery]);
 
-  const verifyAuthentication = async () => {
+  const verifyAuthentication = useCallback(async () => {
     try {
       const response = await auth.verifyAuth();
       dispatch(
@@ -43,14 +43,13 @@ const Header: React.FC = () => {
       dispatch(setAuthState({ isAuthenticated: false, user: null }));
       return false;
     }
-  };
+  }, [dispatch]);
 
   useEffect(() => {
     verifyAuthentication();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dispatch]);
+  }, [verifyAuthentication]);
 
-  const handleAuthClick = () => {
+  const handleAuthClick = useCallback(() => {
     if (isAuthenticated) {
       auth.logout().then(() => {
         dispatch(logout());
@@ -58,28 +57,78 @@ const Header: React.FC = () => {
     } else {
       setShowAuthModal(true);
     }
-  };
+  }, [isAuthenticated, dispatch]);
 
-  const handleAuthSuccess = () => {
+  const handleAuthSuccess = useCallback(() => {
     verifyAuthentication();
-  };
+  }, [verifyAuthentication]);
 
-  const handleSearch = () => {
+  const handleSearch = useCallback(() => {
     if (searchInput.trim()) {
       setSearchQuery(searchInput.trim());
     }
-  };
+  }, [searchInput, setSearchQuery]);
 
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      handleSearch();
-    }
-  };
+  const handleKeyPress = useCallback(
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === "Enter") {
+        handleSearch();
+      }
+    },
+    [handleSearch]
+  );
 
-  const handleClearSearch = () => {
+  const handleClearSearch = useCallback(() => {
     clearSearch();
     setSearchInput("");
-  };
+  }, [clearSearch]);
+
+  const handleInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setSearchInput(e.target.value);
+    },
+    []
+  );
+
+  const handleCloseModal = useCallback(() => {
+    setShowAuthModal(false);
+  }, []);
+
+  const searchIcons = useMemo(
+    () => ({
+      clearIcon: (
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      ),
+      searchIcon: (
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+      ),
+    }),
+    []
+  );
 
   if (isLoading) return null;
 
@@ -98,7 +147,7 @@ const Header: React.FC = () => {
               placeholder="Search products..."
               className={styles.searchInput}
               value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
+              onChange={handleInputChange}
               onKeyPress={handleKeyPress}
             />
             {searchInput && (
@@ -106,35 +155,11 @@ const Header: React.FC = () => {
                 className={styles.clearButton}
                 onClick={handleClearSearch}
               >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                </svg>
+                {searchIcons.clearIcon}
               </button>
             )}
             <button className={styles.searchButton} onClick={handleSearch}>
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
+              {searchIcons.searchIcon}
             </button>
           </div>
         </div>
@@ -147,7 +172,7 @@ const Header: React.FC = () => {
 
       {showAuthModal && (
         <AuthModal
-          onClose={() => setShowAuthModal(false)}
+          onClose={handleCloseModal}
           onAuthSuccess={handleAuthSuccess}
         />
       )}
@@ -155,4 +180,4 @@ const Header: React.FC = () => {
   );
 };
 
-export default Header;
+export default React.memo(Header);

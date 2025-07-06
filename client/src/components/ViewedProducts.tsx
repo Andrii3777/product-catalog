@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useSelector } from "react-redux";
 import { products } from "../fetchers";
 import ProductCard from "./ProductCard";
@@ -17,6 +17,22 @@ const ViewedProducts: React.FC = () => {
     (state: RootState) => state.auth
   );
 
+  const fetchRecentlyViewed = useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await products.getRecentlyViewed({ limit: 10 });
+      setRecentlyViewed(response.data);
+      setError(null);
+    } catch (err) {
+      setError(
+        "Failed to load recently viewed products. Please try again later."
+      );
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
       setLoading(false);
@@ -24,25 +40,9 @@ const ViewedProducts: React.FC = () => {
     }
 
     if (isAuthenticated) {
-      const fetchRecentlyViewed = async () => {
-        try {
-          setLoading(true);
-          const response = await products.getRecentlyViewed({ limit: 10 });
-          setRecentlyViewed(response.data);
-          setError(null);
-        } catch (err) {
-          setError(
-            "Failed to load recently viewed products. Please try again later."
-          );
-          console.error(err);
-        } finally {
-          setLoading(false);
-        }
-      };
-
       fetchRecentlyViewed();
     }
-  }, [isAuthenticated, isAuthLoading]);
+  }, [isAuthenticated, isAuthLoading, fetchRecentlyViewed]);
 
   if (isAuthLoading) {
     return <div className={styles.loading}>Checking authentication...</div>;
@@ -76,4 +76,4 @@ const ViewedProducts: React.FC = () => {
   );
 };
 
-export default ViewedProducts;
+export default React.memo(ViewedProducts);

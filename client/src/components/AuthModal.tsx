@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { auth } from "../fetchers";
 import styles from "../css/AuthModal.module.css";
 import axios from "axios";
@@ -12,46 +12,77 @@ interface AuthModalProps {
 
 const AuthModal: React.FC<AuthModalProps> = ({ onClose, onAuthSuccess }) => {
   const dispatch = useDispatch();
-
-  const [email, setEmail] = useState("user@example.com");
-  const [password, setPassword] = useState("password123");
-  const [name, setName] = useState("John Doe");
+  const [formData, setFormData] = useState({
+    email: "user@example.com",
+    password: "password123",
+    name: "John Doe",
+  });
   const [error, setError] = useState("");
   const [isLoginMode, setIsLoginMode] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const { name, value } = e.target;
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    },
+    []
+  );
+
+  const handleSubmit = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      setError("");
+      setIsSubmitting(true);
+
+      try {
+        const response = isLoginMode
+          ? await auth.login({
+              email: formData.email,
+              password: formData.password,
+            })
+          : await auth.signup(formData);
+
+        dispatch(
+          setAuthState({
+            isAuthenticated: true,
+            user: response.data,
+          })
+        );
+
+        onAuthSuccess();
+        onClose();
+      } catch (err) {
+        if (axios.isAxiosError(err)) {
+          setError(err.response?.data?.message || "Authentication failed");
+        } else {
+          setError("Authentication failed");
+        }
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [formData, isLoginMode, dispatch, onAuthSuccess, onClose]
+  );
+
+  const toggleMode = useCallback(() => {
+    setIsLoginMode((prev) => !prev);
     setError("");
+  }, []);
 
-    try {
-      let response;
-      if (isLoginMode) {
-        response = await auth.login({ email, password });
-      } else {
-        response = await auth.signup({ email, password, name });
-      }
-
-      dispatch(
-        setAuthState({
-          isAuthenticated: true,
-          user: response.data,
-        })
-      );
-      onAuthSuccess();
-      onClose();
-    } catch (err) {
-      if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || "Authentication failed");
-      } else {
-        setError("Authentication failed");
-      }
-    }
-  };
+  // Clear error when switching modes
+  useEffect(() => {
+    setError("");
+  }, [isLoginMode]);
 
   return (
     <div className={styles.modalOverlay}>
       <div className={styles.modal}>
-        <button className={styles.closeButton} onClick={onClose}>
+        <button
+          className={styles.closeButton}
+          onClick={onClose}
+          aria-label="Close modal"
+        >
           &times;
         </button>
 
@@ -60,48 +91,68 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onAuthSuccess }) => {
         <form onSubmit={handleSubmit}>
           {!isLoginMode && (
             <div className={styles.formGroup}>
-              <label>Name:</label>
+              <label htmlFor="name">Name:</label>
               <input
+                id="name"
+                name="name"
                 type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                value={formData.name}
+                onChange={handleInputChange}
                 required
+                autoComplete="name"
               />
             </div>
           )}
 
           <div className={styles.formGroup}>
-            <label>Email:</label>
+            <label htmlFor="email">Email:</label>
             <input
+              id="email"
+              name="email"
               type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={formData.email}
+              onChange={handleInputChange}
               required
+              autoComplete="email"
             />
           </div>
 
           <div className={styles.formGroup}>
-            <label>Password:</label>
+            <label htmlFor="password">Password:</label>
             <input
+              id="password"
+              name="password"
               type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              value={formData.password}
+              onChange={handleInputChange}
               required
+              autoComplete={isLoginMode ? "current-password" : "new-password"}
+              minLength={6}
             />
           </div>
 
-          {error && <p className={styles.error}>{error}</p>}
+          {error && (
+            <p className={styles.error} role="alert">
+              {error}
+            </p>
+          )}
 
-          <button type="submit" className={styles.submitButton}>
-            {isLoginMode ? "Login" : "Sign Up"}
+          <button
+            type="submit"
+            className={styles.submitButton}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Processing..." : isLoginMode ? "Login" : "Sign Up"}
           </button>
         </form>
 
         <p className={styles.switchModeText}>
           {isLoginMode ? "Don't have an account?" : "Already have an account?"}{" "}
           <button
+            type="button"
             className={styles.switchModeButton}
-            onClick={() => setIsLoginMode(!isLoginMode)}
+            onClick={toggleMode}
+            disabled={isSubmitting}
           >
             {isLoginMode ? "Sign up" : "Login"}
           </button>
@@ -111,4 +162,4 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onAuthSuccess }) => {
   );
 };
 
-export default AuthModal;
+export default React.memo(AuthModal);

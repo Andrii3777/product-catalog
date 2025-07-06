@@ -2,6 +2,7 @@ import { useState } from "react";
 import styles from "../../css/admin/AdminProductModal.module.css";
 import type { Category } from "../../fetchers/categories";
 import type { Product } from "../../fetchers/products";
+import React from "react";
 
 interface ProductModalProps {
   mode: "create" | "update";
@@ -120,4 +121,4 @@ const AdminProductModal: React.FC<ProductModalProps> = ({
   );
 };
 
-export default AdminProductModal;
+export default React.memo(AdminProductModal);

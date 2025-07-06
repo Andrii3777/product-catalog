@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import styles from "../css/OrdersPage.module.css";
@@ -16,6 +16,20 @@ const OrdersPage: React.FC = () => {
   );
   const navigate = useNavigate();
 
+  const fetchOrders = useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await orders.getOrders();
+      setOrdersData(response);
+      setError(null);
+    } catch (err) {
+      setError("Failed to load orders. Please try again later.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
       setError("Please login to view your orders");
@@ -24,23 +38,9 @@ const OrdersPage: React.FC = () => {
     }
 
     if (isAuthenticated) {
-      const fetchOrders = async () => {
-        try {
-          setLoading(true);
-          const response = await orders.getOrders();
-          setOrdersData(response);
-          setError(null);
-        } catch (err) {
-          setError("Failed to load orders. Please try again later.");
-          console.error(err);
-        } finally {
-          setLoading(false);
-        }
-      };
-
       fetchOrders();
     }
-  }, [isAuthenticated, isAuthLoading, navigate]);
+  }, [isAuthenticated, isAuthLoading, navigate, fetchOrders]);
 
   if (isAuthLoading) {
     return <div className={styles.loading}>Checking authentication...</div>;
@@ -48,8 +48,9 @@ const OrdersPage: React.FC = () => {
 
   if (loading) return <div className={styles.loading}>Loading orders...</div>;
   if (error) return <div className={styles.error}>{error}</div>;
-  if (!ordersData?.data?.length)
+  if (!ordersData?.data?.length) {
     return <div className={styles.empty}>You have no orders</div>;
+  }
 
   return (
     <div className={styles.container}>

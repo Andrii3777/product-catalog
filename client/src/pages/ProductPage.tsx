@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { useParams } from "react-router-dom";
 import { cart, products } from "../fetchers";
 import env from "../configs/config";
@@ -23,37 +23,36 @@ const ProductPage: React.FC = () => {
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
 
-  useEffect(() => {
-    const fetchProductAndCart = async () => {
+  const fetchProductAndCart = useCallback(async () => {
+    if (!productId) return;
+
+    try {
+      setLoading(true);
+
+      const productResponse = await products.getProductById(productId);
+      setProduct(productResponse.data);
+
       try {
-        setLoading(true);
-
-        const productResponse = await products.getProductById(productId!);
-        setProduct(productResponse.data);
-
-        try {
-          const cartResponse: CartResponse = await cart.getCart();
-          const cartItems = cartResponse.data || [];
-          const productInCart = cartItems.some(
-            (item) => item.product.id === productId
-          );
-          setIsInCart(productInCart);
-        } catch (cartError) {
-          console.error("Failed to fetch cart:", cartError);
-          setIsInCart(false);
-        }
-      } catch (err) {
-        setError("Failed to load product");
-        console.error(err);
-      } finally {
-        setLoading(false);
+        const cartResponse: CartResponse = await cart.getCart();
+        const cartItems = cartResponse.data || [];
+        setIsInCart(cartItems.some((item) => item.product.id === productId));
+      } catch (cartError) {
+        console.error("Failed to fetch cart:", cartError);
+        setIsInCart(false);
       }
-    };
-
-    fetchProductAndCart();
+    } catch (err) {
+      setError("Failed to load product");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
   }, [productId]);
 
-  const handleAddToCart = async () => {
+  useEffect(() => {
+    fetchProductAndCart();
+  }, [fetchProductAndCart]);
+
+  const handleAddToCart = useCallback(async () => {
     if (!productId || isAddingToCart || !isAuthenticated) return;
 
     setIsAddingToCart(true);
@@ -65,25 +64,34 @@ const ProductPage: React.FC = () => {
     } finally {
       setIsAddingToCart(false);
     }
-  };
+  }, [productId, isAddingToCart, isAuthenticated]);
 
-  const handleFeedbackCreated = async () => {
+  const handleFeedbackCreated = useCallback(async () => {
+    if (!productId) return;
+
     try {
-      const productResponse = await products.getProductById(productId!);
+      const productResponse = await products.getProductById(productId);
       setProduct(productResponse.data);
     } catch (err) {
       console.error("Failed to refresh product:", err);
     }
-  };
+  }, [productId]);
 
-  const sliderSettings = {
-    dots: true,
-    infinite: true,
-    speed: 500,
-    slidesToShow: 1,
-    slidesToScroll: 1,
-    adaptiveHeight: true,
-  };
+  const toggleFeedbackModal = useCallback(() => {
+    setShowFeedbackModal((prev) => !prev);
+  }, []);
+
+  const sliderSettings = useMemo(
+    () => ({
+      dots: true,
+      infinite: true,
+      speed: 500,
+      slidesToShow: 1,
+      slidesToScroll: 1,
+      adaptiveHeight: true,
+    }),
+    []
+  );
 
   if (loading) return <div className={styles.loading}>Loading product...</div>;
   if (error) return <div className={styles.error}>{error}</div>;
@@ -101,6 +109,7 @@ const ProductPage: React.FC = () => {
                     src={`${env.BASE_URL}/uploads/originals/${image.originalPath}`}
                     alt={`${product.title} ${index + 1}`}
                     className={styles.productImage}
+                    loading="lazy"
                   />
                 </div>
               ))}
@@ -110,6 +119,7 @@ const ProductPage: React.FC = () => {
               src="/images/placeholder-product.png"
               alt="No image available"
               className={styles.productImage}
+              loading="lazy"
             />
           )}
         </div>
@@ -142,7 +152,7 @@ const ProductPage: React.FC = () => {
 
           <button
             className={styles.leaveFeedbackButton}
-            onClick={() => setShowFeedbackModal(true)}
+            onClick={toggleFeedbackModal}
             disabled={!isAuthenticated}
           >
             <MessageSquare size={20} style={{ marginRight: 8 }} />
@@ -176,7 +186,7 @@ const ProductPage: React.FC = () => {
       {showFeedbackModal && (
         <FeedbackModal
           productId={productId!}
-          onClose={() => setShowFeedbackModal(false)}
+          onClose={toggleFeedbackModal}
           onFeedbackCreated={handleFeedbackCreated}
         />
       )}

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { feedback } from "../fetchers";
 import styles from "../css/FeedbackModal.module.css";
 
@@ -18,32 +18,63 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
 
-    if (rating === 0) {
-      setError("Please select a rating");
-      return;
-    }
+      if (rating === 0) {
+        setError("Please select a rating");
+        return;
+      }
 
-    setLoading(true);
-    setError(null);
+      setLoading(true);
+      setError(null);
 
-    try {
-      await feedback.createFeedback({
-        productId,
-        rating,
-        message,
-      });
-      onFeedbackCreated();
-      onClose();
-    } catch (err) {
-      setError("Failed to submit feedback. Please try again.");
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+      try {
+        await feedback.createFeedback({
+          productId,
+          rating,
+          message,
+        });
+        onFeedbackCreated();
+        onClose();
+      } catch (err) {
+        setError("Failed to submit feedback. Please try again.");
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [productId, rating, message, onClose, onFeedbackCreated]
+  );
+
+  const handleRatingChange = useCallback((star: number) => {
+    setRating(star);
+    setError(null); // Clear error when user selects a rating
+  }, []);
+
+  const handleMessageChange = useCallback(
+    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      setMessage(e.target.value);
+    },
+    []
+  );
+
+  const stars = useMemo(() => [1, 2, 3, 4, 5], []);
+
+  const renderStars = useMemo(
+    () =>
+      stars.map((star) => (
+        <span
+          key={star}
+          className={`${styles.star} ${star <= rating ? styles.filled : ""}`}
+          onClick={() => handleRatingChange(star)}
+        >
+          {star <= rating ? "★" : "☆"}
+        </span>
+      )),
+    [stars, rating, handleRatingChange]
+  );
 
   return (
     <div className={styles.modalOverlay}>
@@ -55,25 +86,13 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
         <h2>Rate Product</h2>
 
         <form onSubmit={handleSubmit}>
-          <div className={styles.ratingContainer}>
-            {[1, 2, 3, 4, 5].map((star) => (
-              <span
-                key={star}
-                className={`${styles.star} ${
-                  star <= rating ? styles.filled : ""
-                }`}
-                onClick={() => setRating(star)}
-              >
-                {star <= rating ? "★" : "☆"}
-              </span>
-            ))}
-          </div>
+          <div className={styles.ratingContainer}>{renderStars}</div>
 
           <div className={styles.formGroup}>
             <label>Your Review:</label>
             <textarea
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={handleMessageChange}
               rows={5}
               placeholder="Share your thoughts about this product..."
             />
@@ -94,4 +113,4 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
   );
 };
 
-export default FeedbackModal;
+export default React.memo(FeedbackModal);

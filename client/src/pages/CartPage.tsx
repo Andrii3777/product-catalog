@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useSelector } from "react-redux";
 import { cart } from "../fetchers";
 import CartItemCard from "../components/CartItemCard";
@@ -18,19 +18,7 @@ const CartPage: React.FC = () => {
     (state: RootState) => state.auth
   );
 
-  useEffect(() => {
-    if (!isAuthLoading && !isAuthenticated) {
-      setError("Please login to view your cart");
-      setLoading(false);
-      return;
-    }
-
-    if (isAuthenticated) {
-      fetchCart();
-    }
-  }, [isAuthenticated, isAuthLoading]);
-
-  const fetchCart = async () => {
+  const fetchCart = useCallback(async () => {
     try {
       setLoading(true);
       const response = await cart.getCart();
@@ -42,44 +30,59 @@ const CartPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const handleRemoveItem = async (productId: string) => {
-    if (!isAuthenticated) return;
-
-    try {
-      await cart.removeFromCart(productId);
-      setCartItems((prev) =>
-        prev.filter((item) => item.product.id !== productId)
-      );
-    } catch (error) {
-      console.error("Failed to remove item:", error);
+  useEffect(() => {
+    if (!isAuthLoading && !isAuthenticated) {
+      setError("Please login to view your cart");
+      setLoading(false);
+      return;
     }
-  };
 
-  const handleQuantityChange = async (
-    productId: string,
-    newQuantity: number
-  ) => {
-    if (!isAuthenticated) return;
-
-    try {
-      await cart.updateCart({
-        items: [{ productId, quantity: newQuantity }],
-      });
-      setCartItems((prev) =>
-        prev.map((item) =>
-          item.product.id === productId
-            ? { ...item, quantity: newQuantity }
-            : item
-        )
-      );
-    } catch (error) {
-      console.error("Failed to update quantity:", error);
+    if (isAuthenticated) {
+      fetchCart();
     }
-  };
+  }, [isAuthenticated, isAuthLoading, fetchCart]);
 
-  const handleClearCart = async () => {
+  const handleRemoveItem = useCallback(
+    async (productId: string) => {
+      if (!isAuthenticated) return;
+
+      try {
+        await cart.removeFromCart(productId);
+        setCartItems((prev) =>
+          prev.filter((item) => item.product.id !== productId)
+        );
+      } catch (error) {
+        console.error("Failed to remove item:", error);
+      }
+    },
+    [isAuthenticated]
+  );
+
+  const handleQuantityChange = useCallback(
+    async (productId: string, newQuantity: number) => {
+      if (!isAuthenticated) return;
+
+      try {
+        await cart.updateCart({
+          items: [{ productId, quantity: newQuantity }],
+        });
+        setCartItems((prev) =>
+          prev.map((item) =>
+            item.product.id === productId
+              ? { ...item, quantity: newQuantity }
+              : item
+          )
+        );
+      } catch (error) {
+        console.error("Failed to update quantity:", error);
+      }
+    },
+    [isAuthenticated]
+  );
+
+  const handleClearCart = useCallback(async () => {
     if (!isAuthenticated) return;
 
     try {
@@ -88,27 +91,27 @@ const CartPage: React.FC = () => {
     } catch (error) {
       console.error("Failed to clear cart:", error);
     }
-  };
+  }, [isAuthenticated]);
 
-  const handleCheckoutItem = (item: CartItem) => {
+  const handleCheckoutItem = useCallback((item: CartItem) => {
     setSelectedItem(item);
     setShowModal(true);
-  };
+  }, []);
 
-  const handleCheckoutAll = () => {
+  const handleCheckoutAll = useCallback(() => {
     setSelectedItem(null);
     setShowModal(true);
-  };
+  }, []);
 
-  const handleOrderCreated = () => {
+  const handleOrderCreated = useCallback(() => {
     fetchCart();
-  };
+  }, [fetchCart]);
 
-  const calculateTotal = () => {
+  const calculateTotal = useCallback(() => {
     return cartItems
       .reduce((sum, item) => sum + item.product.price * item.quantity, 0)
       .toFixed(2);
-  };
+  }, [cartItems]);
 
   if (isAuthLoading) {
     return <div className={styles.loading}>Checking authentication...</div>;

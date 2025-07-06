@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback, useEffect, useMemo } from "react";
 import env from "../configs/config";
 import styles from "../css/CartItemCard.module.css";
 import type { CartItem } from "../fetchers/cart";
@@ -17,24 +17,48 @@ const CartItemCard: React.FC<CartItemCardProps> = ({
   onCheckout,
 }) => {
   const [quantity, setQuantity] = useState(item.quantity);
-  const previewImage =
-    item.product.images.length > 0
-      ? `${env.BASE_URL}/uploads/previews/${item.product.images[0]?.previewPath}`
-      : "/images/placeholder-product.png";
 
-  const handleQuantityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newQuantity = parseInt(e.target.value) || 1;
-    setQuantity(newQuantity);
-    onQuantityChange(item.product.id, newQuantity);
-  };
+  // Update local quantity when prop changes
+  useEffect(() => {
+    setQuantity(item.quantity);
+  }, [item.quantity]);
 
-  const handleRemove = () => {
+  const previewImage = useMemo(
+    () =>
+      item.product.images.length > 0
+        ? `${env.BASE_URL}/uploads/previews/${item.product.images[0]?.previewPath}`
+        : "/images/placeholder-product.png",
+    [item.product.images]
+  );
+
+  const handleQuantityChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const newQuantity = Math.max(1, parseInt(e.target.value) || 1);
+      setQuantity(newQuantity);
+      onQuantityChange(item.product.id, newQuantity);
+    },
+    [item.product.id, onQuantityChange]
+  );
+
+  const handleRemove = useCallback(() => {
     onRemove(item.product.id);
-  };
+  }, [item.product.id, onRemove]);
 
-  const handleCheckout = () => {
+  const handleCheckout = useCallback(() => {
     onCheckout(item);
-  };
+  }, [item, onCheckout]);
+
+  const handleImageError = useCallback(
+    (e: React.SyntheticEvent<HTMLImageElement>) => {
+      e.currentTarget.src = "/images/placeholder-product.png";
+    },
+    []
+  );
+
+  const totalPrice = useMemo(
+    () => (item.product.price * item.quantity).toFixed(2),
+    [item.product.price, item.quantity]
+  );
 
   return (
     <div className={styles.card}>
@@ -43,10 +67,8 @@ const CartItemCard: React.FC<CartItemCardProps> = ({
           src={previewImage}
           alt={item.product.title}
           className={styles.image}
-          onError={(e) => {
-            (e.target as HTMLImageElement).src =
-              "/images/placeholder-product.png";
-          }}
+          onError={handleImageError}
+          loading="lazy"
         />
       </div>
 
@@ -66,9 +88,7 @@ const CartItemCard: React.FC<CartItemCardProps> = ({
       </div>
 
       <div className={styles.priceSection}>
-        <div className={styles.price}>
-          ${(item.product.price * item.quantity).toFixed(2)}
-        </div>
+        <div className={styles.price}>${totalPrice}</div>
         <button onClick={handleRemove} className={styles.deleteButton}>
           Delete
         </button>
@@ -80,4 +100,4 @@ const CartItemCard: React.FC<CartItemCardProps> = ({
   );
 };
 
-export default CartItemCard;
+export default React.memo(CartItemCard);

@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { admin } from "../../fetchers";
 import styles from "../../css/admin/AdminCategories.module.css";
 import modalStyles from "../../css/admin/AdminCategoriesModal.module.css";
 import type { Category } from "../../fetchers/categories";
 
-interface CategoryModalProps {
+const CategoryModal: React.FC<{
   mode: "create" | "update";
   initialName?: string;
   initialParentId?: string | null;
@@ -14,101 +14,116 @@ interface CategoryModalProps {
   onClose: () => void;
   loading: boolean;
   error: string | null;
-}
+}> = React.memo(
+  ({
+    mode,
+    initialName = "",
+    initialParentId = null,
+    categories,
+    currentCategoryId,
+    onSubmit,
+    onClose,
+    loading,
+    error,
+  }) => {
+    const [name, setName] = useState(initialName);
+    const [parentId, setParentId] = useState<string | null>(initialParentId);
 
-const CategoryModal: React.FC<CategoryModalProps> = ({
-  mode,
-  initialName = "",
-  initialParentId = null,
-  categories,
-  currentCategoryId,
-  onSubmit,
-  onClose,
-  loading,
-  error,
-}) => {
-  const [name, setName] = useState(initialName);
-  const [parentId, setParentId] = useState<string | null>(initialParentId);
+    useEffect(() => {
+      setName(initialName);
+      setParentId(initialParentId);
+    }, [initialName, initialParentId, mode]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    await onSubmit(name, parentId);
-  };
+    const handleSubmit = useCallback(
+      async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        await onSubmit(name, parentId);
+      },
+      [name, parentId, onSubmit]
+    );
 
-  return (
-    <div className={modalStyles.modalOverlay}>
-      <div className={modalStyles.modal}>
-        <button className={modalStyles.closeButton} onClick={onClose}>
-          &times;
-        </button>
-        <h2>{mode === "create" ? "Create New Category" : "Update Category"}</h2>
+    const filteredCategories = useMemo(
+      () => categories.filter((cat) => cat.id !== currentCategoryId),
+      [categories, currentCategoryId]
+    );
 
-        <form onSubmit={handleSubmit}>
-          <div className={modalStyles.formGroup}>
-            <label>Name:</label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </div>
+    return (
+      <div className={modalStyles.modalOverlay}>
+        <div className={modalStyles.modal}>
+          <button className={modalStyles.closeButton} onClick={onClose}>
+            &times;
+          </button>
+          <h2>
+            {mode === "create" ? "Create New Category" : "Update Category"}
+          </h2>
 
-          <div className={modalStyles.formGroup}>
-            <label>Parent Category:</label>
-            <select
-              value={parentId || ""}
-              onChange={(e) => setParentId(e.target.value || null)}
-            >
-              <option value="">-- Select new parent category --</option>
-              {categories
-                .filter((cat) => cat.id !== currentCategoryId)
-                .map(({ id, name }) => (
+          <form onSubmit={handleSubmit}>
+            <div className={modalStyles.formGroup}>
+              <label>Name:</label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                disabled={loading}
+              />
+            </div>
+
+            <div className={modalStyles.formGroup}>
+              <label>Parent Category:</label>
+              <select
+                value={parentId || ""}
+                onChange={(e) => setParentId(e.target.value || null)}
+                disabled={loading}
+              >
+                <option value="">-- Select parent category --</option>
+                {filteredCategories.map(({ id, name }) => (
                   <option key={id} value={id}>
                     {name}
                   </option>
                 ))}
-            </select>
-          </div>
+              </select>
+            </div>
 
-          {error && <p className={modalStyles.error}>{error}</p>}
+            {error && <p className={modalStyles.error}>{error}</p>}
 
-          <button
-            type="submit"
-            className={modalStyles.submitButton}
-            disabled={loading}
-          >
-            {loading
-              ? mode === "create"
-                ? "Creating..."
-                : "Updating..."
-              : mode === "create"
-              ? "Create Category"
-              : "Update Category"}
-          </button>
-        </form>
+            <button
+              type="submit"
+              className={modalStyles.submitButton}
+              disabled={loading}
+            >
+              {loading
+                ? mode === "create"
+                  ? "Creating..."
+                  : "Updating..."
+                : mode === "create"
+                ? "Create Category"
+                : "Update Category"}
+            </button>
+          </form>
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  }
+);
 
 const AdminCategories: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [flatCategories, setFlatCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [modalState, setModalState] = useState({
-    mode: "create" as "create" | "update",
+  const [modalState, setModalState] = useState<{
+    mode: "create" | "update";
+    show: boolean;
+    currentCategory: Category | null;
+  }>({
+    mode: "create",
     show: false,
-    currentCategory: null as Category | null,
+    currentCategory: null,
   });
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       setLoading(true);
       const [treeResponse, flatResponse] = await Promise.all([
@@ -124,92 +139,146 @@ const AdminCategories: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const handleCreateSubmit = async (name: string, parentId: string | null) => {
-    try {
-      setLoading(true);
-      await admin.categories.createCategory({
-        name,
-        parentId: parentId || undefined,
-      });
-      await fetchCategories();
-      setModalState((prev) => ({ ...prev, show: false }));
-    } catch (err) {
-      console.error(err);
-      setError("Failed to create category");
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
 
-  const handleUpdateSubmit = async (name: string, parentId: string | null) => {
-    const { currentCategory } = modalState;
-    if (!currentCategory) return;
+  const handleCreateSubmit = useCallback(
+    async (name: string, parentId: string | null) => {
+      try {
+        setLoading(true);
+        await admin.categories.createCategory({
+          name,
+          parentId: parentId || undefined,
+        });
+        await fetchCategories();
+        setModalState((prev) => ({ ...prev, show: false }));
+      } catch (err) {
+        console.error(err);
+        setError("Failed to create category");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [fetchCategories]
+  );
 
-    try {
-      setLoading(true);
-      await admin.categories.updateCategory(currentCategory.id, {
-        name,
-        parentId,
-      });
-      await fetchCategories();
-      setModalState((prev) => ({ ...prev, show: false }));
-    } catch (err) {
-      console.error(err);
-      setError("Failed to update category");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const handleUpdateSubmit = useCallback(
+    async (name: string, parentId: string | null) => {
+      if (!modalState.currentCategory) return;
 
-  const handleDelete = async (id: string) => {
-    try {
-      setLoading(true);
-      await admin.categories.deleteCategory(id);
-      await fetchCategories();
-    } catch (err) {
-      console.error(err);
-      setError("Failed to delete category");
-    } finally {
-      setLoading(false);
-    }
-  };
+      try {
+        setLoading(true);
+        await admin.categories.updateCategory(modalState.currentCategory.id, {
+          name,
+          parentId,
+        });
+        await fetchCategories();
+        setModalState((prev) => ({ ...prev, show: false }));
+      } catch (err) {
+        console.error(err);
+        setError("Failed to update category");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [modalState.currentCategory, fetchCategories]
+  );
 
-  const openUpdateModal = (category: Category) => {
+  const handleDelete = useCallback(
+    async (id: string) => {
+      if (!window.confirm("Are you sure you want to delete this category?"))
+        return;
+
+      try {
+        setLoading(true);
+        await admin.categories.deleteCategory(id);
+        await fetchCategories();
+      } catch (err) {
+        console.error(err);
+        setError("Failed to delete category");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [fetchCategories]
+  );
+
+  const openUpdateModal = useCallback((category: Category) => {
     setModalState({ mode: "update", show: true, currentCategory: category });
-  };
+  }, []);
 
-  const renderCategory = (category: Category, depth = 0) => (
-    <div key={category.id} className={styles.categoryItem}>
-      <div className={styles.categoryName}>
-        {category.name}
-        <div className={styles.categoryActions}>
-          <button
-            onClick={() => openUpdateModal(category)}
-            className={styles.updateButton}
-          >
-            Update
-          </button>
-          <button
-            onClick={() => handleDelete(category.id)}
-            className={styles.deleteButton}
-          >
-            Delete
-          </button>
-        </div>
-      </div>
-      {category.children.length > 0 && (
-        <div
-          className={styles.childrenContainer}
-          style={{ marginLeft: `${depth * 10}px` }}
-        >
-          <div className={styles.childrenScroller}>
-            {category.children.map((child) => renderCategory(child, depth + 1))}
+  const openCreateModal = useCallback(() => {
+    setModalState({ mode: "create", show: true, currentCategory: null });
+  }, []);
+
+  const closeModal = useCallback(() => {
+    setModalState((prev) => ({ ...prev, show: false }));
+  }, []);
+
+  const renderCategory = useCallback(
+    (category: Category, depth = 0) => (
+      <div key={category.id} className={styles.categoryItem}>
+        <div className={styles.categoryName}>
+          {category.name}
+          <div className={styles.categoryActions}>
+            <button
+              onClick={() => openUpdateModal(category)}
+              className={styles.updateButton}
+              disabled={loading}
+            >
+              Update
+            </button>
+            <button
+              onClick={() => handleDelete(category.id)}
+              className={styles.deleteButton}
+              disabled={loading}
+            >
+              Delete
+            </button>
           </div>
         </div>
-      )}
-    </div>
+        {category.children.length > 0 && (
+          <div
+            className={styles.childrenContainer}
+            style={{ marginLeft: `${depth * 10}px` }}
+          >
+            <div className={styles.childrenScroller}>
+              {category.children.map((child) =>
+                renderCategory(child, depth + 1)
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    ),
+    [loading, openUpdateModal, handleDelete]
+  );
+
+  const modalProps = useMemo(
+    () => ({
+      mode: modalState.mode,
+      initialName: modalState.currentCategory?.name || "",
+      initialParentId: modalState.currentCategory?.parentId || null,
+      categories: flatCategories,
+      currentCategoryId: modalState.currentCategory?.id,
+      onSubmit:
+        modalState.mode === "create" ? handleCreateSubmit : handleUpdateSubmit,
+      onClose: closeModal,
+      loading,
+      error,
+    }),
+    [
+      modalState,
+      flatCategories,
+      handleCreateSubmit,
+      handleUpdateSubmit,
+      closeModal,
+      loading,
+      error,
+    ]
   );
 
   if (loading)
@@ -221,10 +290,9 @@ const AdminCategories: React.FC = () => {
       <div className={styles.header}>
         <h2>Categories</h2>
         <button
-          onClick={() =>
-            setModalState({ mode: "create", show: true, currentCategory: null })
-          }
+          onClick={openCreateModal}
           className={styles.createButton}
+          disabled={loading}
         >
           Create New Category
         </button>
@@ -234,25 +302,9 @@ const AdminCategories: React.FC = () => {
         {categories.map((category) => renderCategory(category))}
       </div>
 
-      {modalState.show && (
-        <CategoryModal
-          mode={modalState.mode}
-          initialName={modalState.currentCategory?.name || ""}
-          initialParentId={modalState.currentCategory?.parentId || null}
-          categories={flatCategories}
-          currentCategoryId={modalState.currentCategory?.id}
-          onSubmit={
-            modalState.mode === "create"
-              ? handleCreateSubmit
-              : handleUpdateSubmit
-          }
-          onClose={() => setModalState((prev) => ({ ...prev, show: false }))}
-          loading={loading}
-          error={error}
-        />
-      )}
+      {modalState.show && <CategoryModal {...modalProps} />}
     </div>
   );
 };
 
-export default AdminCategories;
+export default React.memo(AdminCategories);

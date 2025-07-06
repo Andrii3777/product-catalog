@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import { orders } from "../fetchers";
 import env from "../configs/config";
 import styles from "../css/OrderModal.module.css";
@@ -24,32 +24,87 @@ const OrderModal: React.FC<OrderModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const itemsToOrder = selectedItem ? [selectedItem] : cartItems;
-  const totalPrice = itemsToOrder
-    .reduce((sum, item) => sum + item.product.price * item.quantity, 0)
-    .toFixed(2);
+  const itemsToOrder = useMemo(
+    () => (selectedItem ? [selectedItem] : cartItems),
+    [selectedItem, cartItems]
+  );
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
+  const totalPrice = useMemo(
+    () =>
+      itemsToOrder
+        .reduce((sum, item) => sum + item.product.price * item.quantity, 0)
+        .toFixed(2),
+    [itemsToOrder]
+  );
 
-    try {
-      const cartItemIds = itemsToOrder.map((item) => item.id);
-      await orders.createOrder({
-        cartItemIds,
-        deliveryAddress,
-        contactPhone,
-      });
-      onOrderCreated();
-      onClose();
-    } catch (err) {
-      setError("Failed to create order. " + err);
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const handleSubmit = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      setLoading(true);
+      setError(null);
+
+      try {
+        const cartItemIds = itemsToOrder.map((item) => item.id);
+        await orders.createOrder({
+          cartItemIds,
+          deliveryAddress,
+          contactPhone,
+        });
+        onOrderCreated();
+        onClose();
+      } catch (err) {
+        setError("Failed to create order. " + (err as Error).message);
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [itemsToOrder, deliveryAddress, contactPhone, onOrderCreated, onClose]
+  );
+
+  const handleAddressChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setDeliveryAddress(e.target.value);
+    },
+    []
+  );
+
+  const handlePhoneChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setContactPhone(e.target.value);
+    },
+    []
+  );
+
+  const handleImageError = useCallback(
+    (e: React.SyntheticEvent<HTMLImageElement>) => {
+      e.currentTarget.src = "/images/placeholder-product.png";
+    },
+    []
+  );
+
+  const renderItems = useMemo(
+    () =>
+      itemsToOrder.map((item) => (
+        <div key={item.id} className={styles.item}>
+          <div className={styles.itemImage}>
+            <img
+              src={`${env.BASE_URL}/uploads/previews/${item.product.images[0]?.previewPath}`}
+              alt={item.product.title}
+              onError={handleImageError}
+            />
+          </div>
+          <div className={styles.itemInfo}>
+            <h4>{item.product.title}</h4>
+            <p>Quantity: {item.quantity}</p>
+          </div>
+          <div className={styles.itemPrice}>
+            ${(item.product.price * item.quantity).toFixed(2)}
+          </div>
+        </div>
+      )),
+    [itemsToOrder, handleImageError]
+  );
 
   return (
     <div className={styles.modalOverlay}>
@@ -66,7 +121,7 @@ const OrderModal: React.FC<OrderModalProps> = ({
             <input
               type="text"
               value={deliveryAddress}
-              onChange={(e) => setDeliveryAddress(e.target.value)}
+              onChange={handleAddressChange}
               required
             />
           </div>
@@ -76,34 +131,14 @@ const OrderModal: React.FC<OrderModalProps> = ({
             <input
               type="tel"
               value={contactPhone}
-              onChange={(e) => setContactPhone(e.target.value)}
+              onChange={handlePhoneChange}
               required
             />
           </div>
 
           <div className={styles.itemsList}>
             <h3>Order Items:</h3>
-            {itemsToOrder.map((item) => (
-              <div key={item.id} className={styles.item}>
-                <div className={styles.itemImage}>
-                  <img
-                    src={`${env.BASE_URL}/uploads/previews/${item.product.images[0]?.previewPath}`}
-                    alt={item.product.title}
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src =
-                        "/images/placeholder-product.png";
-                    }}
-                  />
-                </div>
-                <div className={styles.itemInfo}>
-                  <h4>{item.product.title}</h4>
-                  <p>Quantity: {item.quantity}</p>
-                </div>
-                <div className={styles.itemPrice}>
-                  ${(item.product.price * item.quantity).toFixed(2)}
-                </div>
-              </div>
-            ))}
+            {renderItems}
           </div>
 
           <div className={styles.total}>
@@ -125,4 +160,4 @@ const OrderModal: React.FC<OrderModalProps> = ({
   );
 };
 
-export default OrderModal;
+export default React.memo(OrderModal);

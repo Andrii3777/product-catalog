@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback, useMemo } from "react";
 import { products } from "../fetchers";
 import { useSearch } from "../context/SearchContext";
 import ProductsArea from "./ProductsArea";
@@ -15,34 +15,44 @@ const SearchResults: React.FC<SearchResultsProps> = ({
 }) => {
   const { searchQuery } = useSearch();
 
+  const fetchSearchResults = useCallback(
+    async (params: { page: number; limit: number }) => {
+      const response = await products.searchProducts({
+        ...params,
+        query: searchQuery,
+      });
+      return {
+        data: response.data.data,
+        pagination: response.data.pagination,
+      };
+    },
+    [searchQuery]
+  );
+
+  const memoizedProductsArea = useMemo(
+    () => (
+      <div className={styles.container}>
+        <div className={styles.title}>
+          <h4>Search Results for "{searchQuery}"</h4>
+        </div>
+        <div className={styles.content}>
+          <ProductsArea
+            title="Search Results"
+            fetchFunction={fetchSearchResults}
+            defaultLimit={defaultLimit}
+            columns={columns}
+          />
+        </div>
+      </div>
+    ),
+    [searchQuery, fetchSearchResults, defaultLimit, columns]
+  );
+
   if (!searchQuery) {
-    return null; // Don't render if no search query
+    return null;
   }
 
-  return (
-    <div className={styles.container}>
-      <div className={styles.title}>
-        <h4>Search Results for "{searchQuery}"</h4>
-      </div>
-      <div className={styles.content}>
-        <ProductsArea
-          title="Search Results"
-          fetchFunction={async (params) => {
-            const response = await products.searchProducts({
-              ...params,
-              query: searchQuery,
-            });
-            return {
-              data: response.data.data,
-              pagination: response.data.pagination,
-            };
-          }}
-          defaultLimit={defaultLimit}
-          columns={columns}
-        />
-      </div>
-    </div>
-  );
+  return memoizedProductsArea;
 };
 
-export default SearchResults;
+export default React.memo(SearchResults);

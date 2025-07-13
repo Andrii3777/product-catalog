@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { cart, products } from "../fetchers";
 import env from "../configs/config";
@@ -6,76 +7,54 @@ import styles from "../css/ProductPage.module.css";
 import Slider from "react-slick";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
-import type { CartResponse } from "../fetchers/cart";
-import FeedbackModal from "../components/FeedbackModal";
 import { useSelector } from "react-redux";
 import type { RootState } from "../store/store";
 import { MessageSquare, ShoppingCart } from "lucide-react";
-import type { ProductDetails } from "../fetchers/products";
+import FeedbackModal from "../components/FeedbackModal";
 
 const ProductPage: React.FC = () => {
+  const queryClient = useQueryClient();
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
   const { productId } = useParams<{ productId: string }>();
-  const [product, setProduct] = useState<ProductDetails | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isInCart, setIsInCart] = useState(false);
-  const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
 
-  const fetchProductAndCart = useCallback(async () => {
+  const {
+    data: product,
+    isLoading: productLoading,
+    isError: productError,
+    error: productFetchError,
+  } = useQuery({
+    queryKey: ["product", productId],
+    queryFn: () => products.getProductById(productId!).then((res) => res.data),
+    enabled: !!productId,
+  });
+
+  const { data: cartItems = [], isFetching: isCartFetching } = useQuery({
+    queryKey: ["cart"],
+    queryFn: () => cart.getCart().then((res) => res.data || []),
+    enabled: isAuthenticated && !!productId,
+  });
+
+  const addToCartMutation = useMutation({
+    mutationFn: () => cart.addToCart({ productId: productId!, quantity: 1 }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["cart"] });
+    },
+  });
+
+  const isInCart = useMemo(() => {
+    return cartItems.some((item) => item.product.id === productId);
+  }, [cartItems, productId]);
+
+  const handleAddToCart = useCallback(() => {
+    if (!productId || !isAuthenticated) return;
+    addToCartMutation.mutate();
+  }, [productId, isAuthenticated, addToCartMutation]);
+
+  const handleFeedbackCreated = useCallback(() => {
     if (!productId) return;
-
-    try {
-      setLoading(true);
-
-      const productResponse = await products.getProductById(productId);
-      setProduct(productResponse.data);
-
-      try {
-        const cartResponse: CartResponse = await cart.getCart();
-        const cartItems = cartResponse.data || [];
-        setIsInCart(cartItems.some((item) => item.product.id === productId));
-      } catch (cartError) {
-        console.error("Failed to fetch cart:", cartError);
-        setIsInCart(false);
-      }
-    } catch (err) {
-      setError("Failed to load product");
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [productId]);
-
-  useEffect(() => {
-    fetchProductAndCart();
-  }, [fetchProductAndCart]);
-
-  const handleAddToCart = useCallback(async () => {
-    if (!productId || isAddingToCart || !isAuthenticated) return;
-
-    setIsAddingToCart(true);
-    try {
-      await cart.addToCart({ productId, quantity: 1 });
-      setIsInCart(true);
-    } catch (error) {
-      console.error("Failed to add to cart:", error);
-    } finally {
-      setIsAddingToCart(false);
-    }
-  }, [productId, isAddingToCart, isAuthenticated]);
-
-  const handleFeedbackCreated = useCallback(async () => {
-    if (!productId) return;
-
-    try {
-      const productResponse = await products.getProductById(productId);
-      setProduct(productResponse.data);
-    } catch (err) {
-      console.error("Failed to refresh product:", err);
-    }
-  }, [productId]);
+    queryClient.invalidateQueries({ queryKey: ["product", productId] });
+  }, [productId, queryClient]);
 
   const toggleFeedbackModal = useCallback(() => {
     setShowFeedbackModal((prev) => !prev);
@@ -93,8 +72,10 @@ const ProductPage: React.FC = () => {
     []
   );
 
-  if (loading) return <div className={styles.loading}>Loading product...</div>;
-  if (error) return <div className={styles.error}>{error}</div>;
+  if (productLoading)
+    return <div className={styles.loading}>Loading product...</div>;
+  if (productError)
+    return <div className={styles.error}>{productFetchError.message}</div>;
   if (!product) return <div className={styles.error}>Product not found</div>;
 
   return (
@@ -140,7 +121,9 @@ const ProductPage: React.FC = () => {
               isInCart ? styles.addedToCart : ""
             }`}
             onClick={handleAddToCart}
-            disabled={isAddingToCart || !isAuthenticated}
+            disabled={
+              addToCartMutation.isPending || !isAuthenticated || isCartFetching
+            }
           >
             <ShoppingCart size={20} style={{ marginRight: 8 }} />
             {!isAuthenticated

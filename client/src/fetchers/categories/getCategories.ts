@@ -7,11 +7,6 @@ import type { CategoriesResponse } from "./types";
  * @throws {AxiosError} When request fails
  */
 export const getCategories = async (): Promise<CategoriesResponse> => {
-  try {
-    const response = await api.get<CategoriesResponse>("/categories");
-    return response.data;
-  } catch (error) {
-    console.error("Failed to fetch categories:", error);
-    throw error;
-  }
+  const response = await api.get<CategoriesResponse>("/categories");
+  return response.data;
 };

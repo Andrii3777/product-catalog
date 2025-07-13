@@ -1,66 +1,82 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import React from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import styles from "../../css/admin/AdminOrders.module.css";
 import { admin } from "../../fetchers";
 import type { GetAdminOrdersResponse } from "../../fetchers/admin/orders";
 import OrderCard from "../OrderCard";
 
 const AdminOrdersPage: React.FC = () => {
-  const [ordersData, setOrdersData] = useState<GetAdminOrdersResponse | null>(
-    null
-  );
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
-  const fetchOrders = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await admin.orders.getAdminOrders();
-      setOrdersData(response);
-      setError(null);
-    } catch (err) {
-      setError("Failed to load orders. Please try again later.");
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const {
+    data: ordersData,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["admin-orders"],
+    queryFn: () => admin.orders.getAdminOrders(),
+    refetchOnWindowFocus: true,
+  });
 
-  useEffect(() => {
-    fetchOrders();
-  }, [fetchOrders, navigate]);
+  const { mutate: updateOrderStatus } = useMutation({
+    mutationFn: ({
+      orderId,
+      newStatus,
+    }: {
+      orderId: string;
+      newStatus: string;
+    }) => admin.orders.updateOrderStatus(orderId, newStatus),
+    onMutate: async ({ orderId, newStatus }) => {
+      await queryClient.cancelQueries({ queryKey: ["admin-orders"] });
 
-  const handleStatusChange = useCallback(
-    async (orderId: string, newStatus: string) => {
-      try {
-        await admin.orders.updateOrderStatus(orderId, newStatus);
-        setOrdersData((prev) => {
-          if (!prev) return null;
+      const previousOrders = queryClient.getQueryData<GetAdminOrdersResponse>([
+        "admin-orders",
+      ]);
+
+      queryClient.setQueryData<GetAdminOrdersResponse>(
+        ["admin-orders"],
+        (old) => {
+          if (!old) return old;
           return {
-            ...prev,
-            data: prev.data.map((order) =>
+            ...old,
+            data: old.data.map((order) =>
               order.id === orderId ? { ...order, status: newStatus } : order
             ),
           };
-        });
-      } catch (error) {
-        console.error("Failed to update order status:", error);
-        setError("Failed to update order status. Please try again.");
-        // Revert optimistic update by refetching
-        fetchOrders();
+        }
+      );
+
+      return { previousOrders };
+    },
+    onError: (_err, _variables, context) => {
+      if (context?.previousOrders) {
+        queryClient.setQueryData(["admin-orders"], context.previousOrders);
       }
     },
-    [fetchOrders]
-  );
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
 
-  const renderContent = useMemo(() => {
-    if (loading) return <div className={styles.loading}>Loading orders...</div>;
-    if (error) return <div className={styles.error}>{error}</div>;
-    if (!ordersData?.data?.length)
-      return <div className={styles.empty}>No orders found</div>;
+  const handleStatusChange = (orderId: string, newStatus: string) => {
+    updateOrderStatus({ orderId, newStatus });
+  };
 
+  if (isLoading) return <div className={styles.loading}>Loading orders...</div>;
+  if (isError)
     return (
+      <div className={styles.error}>
+        {error?.message || "Failed to load orders. Please try again later."}
+      </div>
+    );
+  if (!ordersData?.data?.length)
+    return <div className={styles.empty}>No orders found</div>;
+
+  return (
+    <div className={styles.container}>
+      <h2>All Orders</h2>
       <div className={styles.ordersList}>
         {ordersData.data.map((order) => (
           <OrderCard
@@ -71,13 +87,6 @@ const AdminOrdersPage: React.FC = () => {
           />
         ))}
       </div>
-    );
-  }, [loading, error, ordersData, handleStatusChange]);
-
-  return (
-    <div className={styles.container}>
-      <h2>All Orders</h2>
-      {renderContent}
     </div>
   );
 };

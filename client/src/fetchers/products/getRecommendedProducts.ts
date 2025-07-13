@@ -13,20 +13,15 @@ import type {
 export const getRecommendedProducts = async (
   params?: RecommendedProductsParams
 ): Promise<RecommendedProductsResponse> => {
-  try {
-    const response = await api.get<RecommendedProductsResponse>(
-      "/products/recommended",
-      {
-        params: {
-          page: params?.page || 1,
-          limit: params?.limit || 12,
-        },
-      }
-    );
+  const response = await api.get<RecommendedProductsResponse>(
+    "/products/recommended",
+    {
+      params: {
+        page: params?.page || 1,
+        limit: params?.limit || 12,
+      },
+    }
+  );
 
-    return response.data;
-  } catch (error) {
-    console.error("Failed to fetch recommended products:", error);
-    throw error;
-  }
+  return response.data;
 };

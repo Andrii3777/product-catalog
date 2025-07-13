@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { auth } from "../fetchers";
 import { useSearch } from "../context/SearchContext";
@@ -45,9 +46,12 @@ const Header: React.FC = () => {
     }
   }, [dispatch]);
 
-  useEffect(() => {
-    verifyAuthentication();
-  }, [verifyAuthentication]);
+  useQuery({
+    queryKey: ["auth-verify"],
+    queryFn: verifyAuthentication,
+    enabled: !isAuthenticated,
+    staleTime: Infinity,
+  });
 
   const handleAuthClick = useCallback(() => {
     if (isAuthenticated) {

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.8.2",
+    "@tanstack/react-query": "^5.81.5",
     "@types/react-router-dom": "^5.3.3",
     "antd": "^5.25.3",
     "lucide-react": "^0.511.0",

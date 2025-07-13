@@ -1,59 +1,44 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import { products } from "../fetchers";
 import ProductCard from "./ProductCard";
 import styles from "../css/ViewedProducts.module.css";
 import type { RootState } from "../store/store";
-import type { RecentlyViewedProduct } from "../fetchers/products";
 
 const ViewedProducts: React.FC = () => {
-  const [recentlyViewed, setRecentlyViewed] = useState<RecentlyViewedProduct[]>(
-    []
-  );
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   const { isAuthenticated, isLoading: isAuthLoading } = useSelector(
     (state: RootState) => state.auth
   );
 
-  const fetchRecentlyViewed = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await products.getRecentlyViewed({ limit: 10 });
-      setRecentlyViewed(response.data);
-      setError(null);
-    } catch (err) {
-      setError(
-        "Failed to load recently viewed products. Please try again later."
-      );
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isAuthLoading && !isAuthenticated) {
-      setLoading(false);
-      return;
-    }
-
-    if (isAuthenticated) {
-      fetchRecentlyViewed();
-    }
-  }, [isAuthenticated, isAuthLoading, fetchRecentlyViewed]);
+  const {
+    data: recentlyViewed = [],
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["recentlyViewed"],
+    queryFn: () =>
+      products.getRecentlyViewed({ limit: 10 }).then((res) => res.data),
+    enabled: isAuthenticated,
+    staleTime: 100,
+  });
 
   if (isAuthLoading) {
     return <div className={styles.loading}>Checking authentication...</div>;
   }
 
-  if (loading) {
+  if (isLoading) {
     return <div className={styles.loading}>Loading recently viewed...</div>;
   }
 
-  if (error) {
-    return <div className={styles.error}>{error}</div>;
+  if (isError) {
+    return (
+      <div className={styles.error}>
+        {error?.message ||
+          "Failed to load recently viewed products. Please try again later."}
+      </div>
+    );
   }
 
   if (!isAuthenticated || recentlyViewed.length === 0) {

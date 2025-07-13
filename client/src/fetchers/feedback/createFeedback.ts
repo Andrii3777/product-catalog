@@ -10,14 +10,9 @@ import type { CreateFeedbackPayload, CreateFeedbackResponse } from "./types";
 export const createFeedback = async (
   payload: CreateFeedbackPayload
 ): Promise<CreateFeedbackResponse> => {
-  try {
-    const response = await protectedApi.post<CreateFeedbackResponse>(
-      "/feedback",
-      payload
-    );
-    return response.data;
-  } catch (error) {
-    console.error("Failed to create feedback:", error);
-    throw error;
-  }
+  const response = await protectedApi.post<CreateFeedbackResponse>(
+    "/feedback",
+    payload
+  );
+  return response.data;
 };

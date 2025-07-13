@@ -8,14 +8,9 @@ export const createOrder = async (
     throw new Error("Invalid phone number format");
   }
 
-  try {
-    const response = await protectedApi.post<CreateOrderResponse>(
-      "/orders",
-      payload
-    );
-    return response.data;
-  } catch (error) {
-    console.error("Failed to create order:", error);
-    throw error;
-  }
+  const response = await protectedApi.post<CreateOrderResponse>(
+    "/orders",
+    payload
+  );
+  return response.data;
 };

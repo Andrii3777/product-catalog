@@ -10,11 +10,6 @@ import type { ProductByIdResponse } from "./types";
 export const getProductById = async (
   id: string
 ): Promise<ProductByIdResponse> => {
-  try {
-    const response = await api.get<ProductByIdResponse>(`/products/${id}`);
-    return response.data;
-  } catch (error) {
-    console.error(`Failed to fetch product with ID ${id}:`, error);
-    throw error;
-  }
+  const response = await api.get<ProductByIdResponse>(`/products/${id}`);
+  return response.data;
 };

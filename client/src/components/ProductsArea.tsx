@@ -1,88 +1,33 @@
-import React, {
-  useEffect,
-  useRef,
-  useState,
-  useCallback,
-  useMemo,
-} from "react";
+import React, { useMemo, useRef } from "react";
 import ProductCard from "./ProductCard";
 import styles from "../css/ProductsArea.module.css";
 import ViewedProducts from "./ViewedProducts";
+import Pagination from "./Pagination";
 import type { Product } from "../fetchers/products";
 
 interface ProductsAreaProps {
   title: string;
-  fetchFunction: (params: { page: number; limit: number }) => Promise<{
-    data: Product[];
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPages: number;
-    };
-  }>;
-  defaultLimit?: number;
+  products: Product[];
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (newPage: number) => void;
   columns?: number;
+  loading?: boolean;
+  error?: string | null;
 }
 
 const ProductsArea: React.FC<ProductsAreaProps> = ({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   title,
-  fetchFunction,
-  defaultLimit = 12,
+  products,
+  currentPage,
+  totalPages,
+  onPageChange,
   columns = 4,
+  loading = false,
+  error = null,
 }) => {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState({
-    page: 1,
-    limit: defaultLimit,
-    total: 0,
-    totalPages: 1,
-  });
   const containerRef = useRef<HTMLDivElement>(null);
-
-  const scrollToTop = useCallback(() => {
-    containerRef.current?.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-  }, []);
-
-  useEffect(() => {
-    scrollToTop();
-  }, [pagination.page, scrollToTop]);
-
-  const fetchProducts = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await fetchFunction({
-        page: pagination.page,
-        limit: pagination.limit,
-      });
-      setProducts(response.data);
-      setPagination((prev) => ({
-        ...prev,
-        total: response.pagination.total,
-        totalPages: response.pagination.totalPages,
-      }));
-    } catch (err) {
-      setError("Failed to load products");
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [fetchFunction, pagination.page, pagination.limit]);
-
-  useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
-
-  const handlePageChange = useCallback((newPage: number) => {
-    setPagination((prev) => ({ ...prev, page: newPage }));
-  }, []);
 
   const productsGridStyle = useMemo(
     () => ({
@@ -105,25 +50,11 @@ const ProductsArea: React.FC<ProductsAreaProps> = ({
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
-        {pagination.totalPages > 1 && (
-          <div className={styles.pagination}>
-            <button
-              onClick={() => handlePageChange(pagination.page - 1)}
-              disabled={pagination.page === 1}
-            >
-              Previous
-            </button>
-            <span>
-              Page {pagination.page} of {pagination.totalPages}
-            </span>
-            <button
-              onClick={() => handlePageChange(pagination.page + 1)}
-              disabled={pagination.page === pagination.totalPages}
-            >
-              Next
-            </button>
-          </div>
-        )}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={onPageChange}
+        />
         <div>
           <ViewedProducts />
         </div>
@@ -134,8 +65,9 @@ const ProductsArea: React.FC<ProductsAreaProps> = ({
     error,
     products,
     productsGridStyle,
-    pagination,
-    handlePageChange,
+    currentPage,
+    totalPages,
+    onPageChange,
   ]);
 
   return (

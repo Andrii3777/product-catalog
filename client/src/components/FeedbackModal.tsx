@@ -50,7 +50,7 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({
 
   const handleRatingChange = useCallback((star: number) => {
     setRating(star);
-    setError(null); // Clear error when user selects a rating
+    setError(null);
   }, []);
 
   const handleMessageChange = useCallback(

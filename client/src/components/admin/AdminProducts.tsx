@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { admin } from "../../fetchers";
 import { Table, Pagination, Switch, Image, Space, message } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -26,42 +27,46 @@ const AdminProducts: React.FC = () => {
     image: { show: false, productId: "" },
   });
 
-  const fetchProducts = useCallback(
-    async (page: number = 1, limit: number = 5) => {
+  const { refetch } = useQuery({
+    queryKey: ["adminProducts", pagination.page, pagination.limit],
+    queryFn: async () => {
       try {
         setLoading(true);
         const [productsResponse, categoriesResponse] = await Promise.all([
-          admin.products.getAdminProducts(page, limit),
+          admin.products.getAdminProducts(pagination.page, pagination.limit),
           admin.categories.getFlatCategories(),
         ]);
+
         setProducts(productsResponse.data.data);
         setCategories(categoriesResponse.data);
-        setPagination({
-          page,
-          limit,
+        setPagination((prev) => ({
+          ...prev,
           total: productsResponse.data.pagination.total,
           totalPages: productsResponse.data.pagination.totalPages,
-        });
+        }));
         setError(null);
+        return productsResponse.data;
       } catch (err) {
         setError("Failed to load products");
         console.error(err);
+        throw err;
       } finally {
         setLoading(false);
       }
     },
-    []
-  );
+    enabled: false,
+  });
 
   useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+    refetch();
+  }, [refetch]);
 
   const handlePageChange = useCallback(
     (page: number, pageSize: number) => {
-      fetchProducts(page, pageSize);
+      setPagination((prev) => ({ ...prev, page, limit: pageSize }));
+      refetch();
     },
-    [fetchProducts]
+    [refetch]
   );
 
   const handleRecommendChange = useCallback(
@@ -73,13 +78,13 @@ const AdminProducts: React.FC = () => {
         message.success(
           `Product ${checked ? "added to" : "removed from"} recommended`
         );
-        fetchProducts(pagination.page, pagination.limit);
+        refetch();
       } catch (error) {
         message.error("Failed to update recommendation status");
         console.error(error);
       }
     },
-    [fetchProducts, pagination]
+    [refetch]
   );
 
   const handleDelete = useCallback(
@@ -87,13 +92,13 @@ const AdminProducts: React.FC = () => {
       try {
         await admin.products.deleteProduct(productId);
         message.success("Product deleted successfully");
-        fetchProducts(pagination.page, pagination.limit);
+        refetch();
       } catch (error) {
         message.error("Failed to delete product");
         console.error(error);
       }
     },
-    [fetchProducts, pagination]
+    [refetch]
   );
 
   const handleUpdateSubmit = useCallback(
@@ -112,7 +117,7 @@ const AdminProducts: React.FC = () => {
           data
         );
         message.success("Product updated successfully");
-        fetchProducts(pagination.page, pagination.limit);
+        refetch();
         setModalState((prev) => ({
           ...prev,
           update: { show: false, currentProduct: null },
@@ -124,7 +129,7 @@ const AdminProducts: React.FC = () => {
         setLoading(false);
       }
     },
-    [modalState.update.currentProduct, fetchProducts, pagination]
+    [modalState.update.currentProduct, refetch]
   );
 
   const handleCreateSubmit = useCallback(
@@ -138,7 +143,7 @@ const AdminProducts: React.FC = () => {
         setLoading(true);
         await admin.products.createProduct(data);
         message.success("Product created successfully");
-        fetchProducts(pagination.page, pagination.limit);
+        refetch();
         setModalState((prev) => ({ ...prev, create: { show: false } }));
       } catch (error) {
         message.error("Failed to create product");
@@ -147,13 +152,13 @@ const AdminProducts: React.FC = () => {
         setLoading(false);
       }
     },
-    [fetchProducts, pagination]
+    [refetch]
   );
 
   const handleImageUploadSubmit = useCallback(async () => {
     try {
       message.success("Images uploaded successfully");
-      fetchProducts(pagination.page, pagination.limit);
+      refetch();
       setModalState((prev) => ({
         ...prev,
         image: { show: false, productId: "" },
@@ -161,7 +166,7 @@ const AdminProducts: React.FC = () => {
     } catch (error) {
       console.error("Failed to upload images:", error);
     }
-  }, [fetchProducts, pagination]);
+  }, [refetch]);
 
   const columns: ColumnsType<Product> = useMemo(
     () => [

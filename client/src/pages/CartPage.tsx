@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useCallback, useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import { cart } from "../fetchers";
 import CartItemCard from "../components/CartItemCard";
@@ -8,9 +9,7 @@ import type { RootState } from "../store/store";
 import type { CartItem } from "../fetchers/cart";
 
 const CartPage: React.FC = () => {
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState<CartItem | null>(null);
 
@@ -18,80 +17,61 @@ const CartPage: React.FC = () => {
     (state: RootState) => state.auth
   );
 
-  const fetchCart = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await cart.getCart();
-      setCartItems(response.data);
-      setError(null);
-    } catch (err) {
-      setError("Failed to load cart. Please try again later.");
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const {
+    data: cartItems = [],
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["cart"],
+    queryFn: () => cart.getCart().then((res) => res.data),
+    enabled: isAuthenticated,
+  });
 
-  useEffect(() => {
-    if (!isAuthLoading && !isAuthenticated) {
-      setError("Please login to view your cart");
-      setLoading(false);
-      return;
-    }
+  const removeItemMutation = useMutation({
+    mutationFn: (productId: string) => cart.removeFromCart(productId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["cart"] });
+    },
+  });
 
-    if (isAuthenticated) {
-      fetchCart();
-    }
-  }, [isAuthenticated, isAuthLoading, fetchCart]);
+  const updateQuantityMutation = useMutation({
+    mutationFn: (data: { productId: string; quantity: number }) =>
+      cart.updateCart({
+        items: [{ productId: data.productId, quantity: data.quantity }],
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["cart"] });
+    },
+  });
+
+  const clearCartMutation = useMutation({
+    mutationFn: cart.clearCart,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["cart"] });
+    },
+  });
 
   const handleRemoveItem = useCallback(
-    async (productId: string) => {
+    (productId: string) => {
       if (!isAuthenticated) return;
-
-      try {
-        await cart.removeFromCart(productId);
-        setCartItems((prev) =>
-          prev.filter((item) => item.product.id !== productId)
-        );
-      } catch (error) {
-        console.error("Failed to remove item:", error);
-      }
+      removeItemMutation.mutate(productId);
     },
-    [isAuthenticated]
+    [isAuthenticated, removeItemMutation]
   );
 
   const handleQuantityChange = useCallback(
-    async (productId: string, newQuantity: number) => {
+    (productId: string, newQuantity: number) => {
       if (!isAuthenticated) return;
-
-      try {
-        await cart.updateCart({
-          items: [{ productId, quantity: newQuantity }],
-        });
-        setCartItems((prev) =>
-          prev.map((item) =>
-            item.product.id === productId
-              ? { ...item, quantity: newQuantity }
-              : item
-          )
-        );
-      } catch (error) {
-        console.error("Failed to update quantity:", error);
-      }
+      updateQuantityMutation.mutate({ productId, quantity: newQuantity });
     },
-    [isAuthenticated]
+    [isAuthenticated, updateQuantityMutation]
   );
 
-  const handleClearCart = useCallback(async () => {
+  const handleClearCart = useCallback(() => {
     if (!isAuthenticated) return;
-
-    try {
-      await cart.clearCart();
-      setCartItems([]);
-    } catch (error) {
-      console.error("Failed to clear cart:", error);
-    }
-  }, [isAuthenticated]);
+    clearCartMutation.mutate();
+  }, [isAuthenticated, clearCartMutation]);
 
   const handleCheckoutItem = useCallback((item: CartItem) => {
     setSelectedItem(item);
@@ -104,8 +84,10 @@ const CartPage: React.FC = () => {
   }, []);
 
   const handleOrderCreated = useCallback(() => {
-    fetchCart();
-  }, [fetchCart]);
+    queryClient.invalidateQueries({ queryKey: ["cart"] });
+    queryClient.invalidateQueries({ queryKey: ["orders"] });
+    setShowModal(false);
+  }, [queryClient]);
 
   const calculateTotal = useCallback(() => {
     return cartItems
@@ -117,8 +99,12 @@ const CartPage: React.FC = () => {
     return <div className={styles.loading}>Checking authentication...</div>;
   }
 
-  if (loading) return <div className={styles.loading}>Loading cart...</div>;
-  if (error) return <div className={styles.error}>{error}</div>;
+  if (!isAuthenticated) {
+    return <div className={styles.error}>Please login to view your cart</div>;
+  }
+
+  if (isLoading) return <div className={styles.loading}>Loading cart...</div>;
+  if (isError) return <div className={styles.error}>{error.message}</div>;
 
   return (
     <div className={styles.container}>
@@ -136,11 +122,7 @@ const CartPage: React.FC = () => {
 
       <div className={styles.itemsList}>
         {cartItems.length === 0 ? (
-          <p className={styles.emptyMessage}>
-            {isAuthenticated
-              ? "Your cart is empty"
-              : "Please login to view your cart"}
-          </p>
+          <p className={styles.emptyMessage}>Your cart is empty</p>
         ) : (
           cartItems.map((item) => (
             <CartItemCard

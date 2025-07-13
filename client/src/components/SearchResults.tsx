@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useState, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { products } from "../fetchers";
 import { useSearch } from "../context/SearchContext";
 import ProductsArea from "./ProductsArea";
@@ -14,45 +15,61 @@ const SearchResults: React.FC<SearchResultsProps> = ({
   defaultLimit = 20,
 }) => {
   const { searchQuery } = useSearch();
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: defaultLimit,
+  });
 
-  const fetchSearchResults = useCallback(
-    async (params: { page: number; limit: number }) => {
+  const {
+    data: searchResults,
+    isLoading: loading,
+    error,
+  } = useQuery({
+    queryKey: [
+      "searchProducts",
+      searchQuery,
+      pagination.page,
+      pagination.limit,
+    ],
+    queryFn: async () => {
+      if (!searchQuery) return null;
       const response = await products.searchProducts({
-        ...params,
+        page: pagination.page,
+        limit: pagination.limit,
         query: searchQuery,
       });
-      return {
-        data: response.data.data,
-        pagination: response.data.pagination,
-      };
+      return response.data;
     },
-    [searchQuery]
-  );
+    enabled: !!searchQuery,
+  });
 
-  const memoizedProductsArea = useMemo(
-    () => (
-      <div className={styles.container}>
-        <div className={styles.title}>
-          <h4>Search Results for "{searchQuery}"</h4>
-        </div>
-        <div className={styles.content}>
-          <ProductsArea
-            title="Search Results"
-            fetchFunction={fetchSearchResults}
-            defaultLimit={defaultLimit}
-            columns={columns}
-          />
-        </div>
-      </div>
-    ),
-    [searchQuery, fetchSearchResults, defaultLimit, columns]
-  );
+  const handlePageChange = useCallback((newPage: number) => {
+    setPagination((prev) => ({ ...prev, page: newPage }));
+  }, []);
 
   if (!searchQuery) {
     return null;
   }
 
-  return memoizedProductsArea;
+  return (
+    <div className={styles.container}>
+      <div className={styles.title}>
+        <h4>Search Results for "{searchQuery}"</h4>
+      </div>
+      <div className={styles.content}>
+        <ProductsArea
+          title="Search Results"
+          products={searchResults?.data || []}
+          currentPage={pagination.page}
+          totalPages={searchResults?.pagination.totalPages || 1}
+          onPageChange={handlePageChange}
+          columns={columns}
+          loading={loading}
+          error={error ? "Failed to load search results" : null}
+        />
+      </div>
+    </div>
+  );
 };
 
 export default React.memo(SearchResults);

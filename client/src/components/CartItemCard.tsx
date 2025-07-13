@@ -18,7 +18,6 @@ const CartItemCard: React.FC<CartItemCardProps> = ({
 }) => {
   const [quantity, setQuantity] = useState(item.quantity);
 
-  // Update local quantity when prop changes
   useEffect(() => {
     setQuantity(item.quantity);
   }, [item.quantity]);

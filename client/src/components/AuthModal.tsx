@@ -70,7 +70,6 @@ const AuthModal: React.FC<AuthModalProps> = ({ onClose, onAuthSuccess }) => {
     setError("");
   }, []);
 
-  // Clear error when switching modes
   useEffect(() => {
     setError("");
   }, [isLoginMode]);

@@ -10,20 +10,12 @@ import type { PopularProductsResponse, PopularProductsParams } from "./types";
 export const getPopularProducts = async (
   params?: PopularProductsParams
 ): Promise<PopularProductsResponse> => {
-  try {
-    const response = await api.get<PopularProductsResponse>(
-      "/products/popular",
-      {
-        params: {
-          period: params?.period,
-          page: params?.page || 1,
-          limit: params?.limit || 10,
-        },
-      }
-    );
-    return response.data;
-  } catch (error) {
-    console.error("Failed to fetch popular products:", error);
-    throw error;
-  }
+  const response = await api.get<PopularProductsResponse>("/products/popular", {
+    params: {
+      period: params?.period,
+      page: params?.page || 1,
+      limit: params?.limit || 10,
+    },
+  });
+  return response.data;
 };

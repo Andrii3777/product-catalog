@@ -10,17 +10,12 @@ import type { SearchProductsResponse, SearchProductsParams } from "./types";
 export const searchProducts = async (
   params: SearchProductsParams
 ): Promise<SearchProductsResponse> => {
-  try {
-    const response = await api.get<SearchProductsResponse>("/products/search", {
-      params: {
-        query: params.query,
-        page: params.page || 1,
-        limit: params.limit || 10,
-      },
-    });
-    return response.data;
-  } catch (error) {
-    console.error("Failed to search products:", error);
-    throw error;
-  }
+  const response = await api.get<SearchProductsResponse>("/products/search", {
+    params: {
+      query: params.query,
+      page: params.page || 1,
+      limit: params.limit || 10,
+    },
+  });
+  return response.data;
 };

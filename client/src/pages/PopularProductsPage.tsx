@@ -1,31 +1,43 @@
-import React, { useState, useCallback } from "react";
+import React, { useCallback, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { products } from "../fetchers";
 import ProductsArea from "../components/ProductsArea";
 import styles from "../css/PopularProductsPage.module.css";
 
 const PopularProductsPage: React.FC = () => {
   const [period, setPeriod] = useState<"week" | "month" | "year">("month");
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 20,
+  });
+
+  const {
+    data: productsData,
+    isLoading: loading,
+    error,
+  } = useQuery({
+    queryKey: ["popularProducts", period, pagination.page, pagination.limit],
+    queryFn: async () => {
+      const response = await products.getPopularProducts({
+        page: pagination.page,
+        limit: pagination.limit,
+        period,
+      });
+      return response.data;
+    },
+  });
 
   const handlePeriodChange = useCallback(
     (newPeriod: "week" | "month" | "year") => {
       setPeriod(newPeriod);
+      setPagination((prev) => ({ ...prev, page: 1 }));
     },
     []
   );
 
-  const fetchPopularProducts = useCallback(
-    async (params: { page: number; limit: number }) => {
-      const response = await products.getPopularProducts({
-        ...params,
-        period,
-      });
-      return {
-        data: response.data.data,
-        pagination: response.data.pagination,
-      };
-    },
-    [period]
-  );
+  const handlePageChange = useCallback((newPage: number) => {
+    setPagination((prev) => ({ ...prev, page: newPage }));
+  }, []);
 
   return (
     <div className={styles.container}>
@@ -52,9 +64,13 @@ const PopularProductsPage: React.FC = () => {
       <div className={styles.content}>
         <ProductsArea
           title="Popular Products"
-          fetchFunction={fetchPopularProducts}
-          defaultLimit={20}
+          products={productsData?.data || []}
+          currentPage={pagination.page}
+          totalPages={productsData?.pagination.totalPages || 1}
+          onPageChange={handlePageChange}
           columns={5}
+          loading={loading}
+          error={error ? "Failed to load products" : null}
         />
       </div>
     </div>

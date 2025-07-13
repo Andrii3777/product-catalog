@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { admin } from "../../fetchers";
 import styles from "../../css/admin/AdminCategories.module.css";
 import modalStyles from "../../css/admin/AdminCategoriesModal.module.css";
@@ -12,7 +13,7 @@ const CategoryModal: React.FC<{
   currentCategoryId?: string;
   onSubmit: (name: string, parentId: string | null) => Promise<void>;
   onClose: () => void;
-  loading: boolean;
+  isPending: boolean;
   error: string | null;
 }> = React.memo(
   ({
@@ -23,13 +24,13 @@ const CategoryModal: React.FC<{
     currentCategoryId,
     onSubmit,
     onClose,
-    loading,
+    isPending,
     error,
   }) => {
     const [name, setName] = useState(initialName);
     const [parentId, setParentId] = useState<string | null>(initialParentId);
 
-    useEffect(() => {
+    React.useEffect(() => {
       setName(initialName);
       setParentId(initialParentId);
     }, [initialName, initialParentId, mode]);
@@ -66,7 +67,7 @@ const CategoryModal: React.FC<{
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                disabled={loading}
+                disabled={isPending}
               />
             </div>
 
@@ -75,7 +76,7 @@ const CategoryModal: React.FC<{
               <select
                 value={parentId || ""}
                 onChange={(e) => setParentId(e.target.value || null)}
-                disabled={loading}
+                disabled={isPending}
               >
                 <option value="">-- Select parent category --</option>
                 {filteredCategories.map(({ id, name }) => (
@@ -91,9 +92,9 @@ const CategoryModal: React.FC<{
             <button
               type="submit"
               className={modalStyles.submitButton}
-              disabled={loading}
+              disabled={isPending}
             >
-              {loading
+              {isPending
                 ? mode === "create"
                   ? "Creating..."
                   : "Updating..."
@@ -109,10 +110,7 @@ const CategoryModal: React.FC<{
 );
 
 const AdminCategories: React.FC = () => {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [flatCategories, setFlatCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
   const [modalState, setModalState] = useState<{
     mode: "create" | "update";
     show: boolean;
@@ -123,87 +121,87 @@ const AdminCategories: React.FC = () => {
     currentCategory: null,
   });
 
-  const fetchCategories = useCallback(async () => {
-    try {
-      setLoading(true);
+  const {
+    data: categoriesData,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["categories"],
+    queryFn: async () => {
       const [treeResponse, flatResponse] = await Promise.all([
         admin.categories.getCategories(),
         admin.categories.getFlatCategories(),
       ]);
-      setCategories(treeResponse.data);
-      setFlatCategories(flatResponse.data);
-      setError(null);
-    } catch (err) {
-      console.error(err);
-      setError("Failed to load categories");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      return {
+        tree: treeResponse.data,
+        flat: flatResponse.data,
+      };
+    },
+  });
 
-  useEffect(() => {
-    fetchCategories();
-  }, [fetchCategories]);
+  // Mutations
+  const createMutation = useMutation({
+    mutationFn: ({ name, parentId }: { name: string; parentId?: string }) =>
+      admin.categories.createCategory({ name, parentId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["categories"] });
+      closeModal();
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({
+      id,
+      name,
+      parentId,
+    }: {
+      id: string;
+      name: string;
+      parentId: string | null;
+    }) => admin.categories.updateCategory(id, { name, parentId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["categories"] });
+      closeModal();
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => admin.categories.deleteCategory(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["categories"] });
+    },
+  });
 
   const handleCreateSubmit = useCallback(
     async (name: string, parentId: string | null) => {
-      try {
-        setLoading(true);
-        await admin.categories.createCategory({
-          name,
-          parentId: parentId || undefined,
-        });
-        await fetchCategories();
-        setModalState((prev) => ({ ...prev, show: false }));
-      } catch (err) {
-        console.error(err);
-        setError("Failed to create category");
-      } finally {
-        setLoading(false);
-      }
+      await createMutation.mutateAsync({
+        name,
+        parentId: parentId || undefined,
+      });
     },
-    [fetchCategories]
+    [createMutation]
   );
 
   const handleUpdateSubmit = useCallback(
     async (name: string, parentId: string | null) => {
       if (!modalState.currentCategory) return;
-
-      try {
-        setLoading(true);
-        await admin.categories.updateCategory(modalState.currentCategory.id, {
-          name,
-          parentId,
-        });
-        await fetchCategories();
-        setModalState((prev) => ({ ...prev, show: false }));
-      } catch (err) {
-        console.error(err);
-        setError("Failed to update category");
-      } finally {
-        setLoading(false);
-      }
+      await updateMutation.mutateAsync({
+        id: modalState.currentCategory.id,
+        name,
+        parentId,
+      });
     },
-    [modalState.currentCategory, fetchCategories]
+    [modalState.currentCategory, updateMutation]
   );
 
   const handleDelete = useCallback(
     async (id: string) => {
       if (!window.confirm("Are you sure you want to delete this category?"))
         return;
-
-      try {
-        setLoading(true);
-        await admin.categories.deleteCategory(id);
-        await fetchCategories();
-      } catch (err) {
-        console.error(err);
-        setError("Failed to delete category");
-      } finally {
-        setLoading(false);
-      }
+      await deleteMutation.mutateAsync(id);
     },
-    [fetchCategories]
+    [deleteMutation]
   );
 
   const openUpdateModal = useCallback((category: Category) => {
@@ -227,14 +225,14 @@ const AdminCategories: React.FC = () => {
             <button
               onClick={() => openUpdateModal(category)}
               className={styles.updateButton}
-              disabled={loading}
+              disabled={isLoading || deleteMutation.isPending}
             >
               Update
             </button>
             <button
               onClick={() => handleDelete(category.id)}
               className={styles.deleteButton}
-              disabled={loading}
+              disabled={isLoading || deleteMutation.isPending}
             >
               Delete
             </button>
@@ -254,7 +252,7 @@ const AdminCategories: React.FC = () => {
         )}
       </div>
     ),
-    [loading, openUpdateModal, handleDelete]
+    [isLoading, deleteMutation.isPending, openUpdateModal, handleDelete]
   );
 
   const modalProps = useMemo(
@@ -262,28 +260,35 @@ const AdminCategories: React.FC = () => {
       mode: modalState.mode,
       initialName: modalState.currentCategory?.name || "",
       initialParentId: modalState.currentCategory?.parentId || null,
-      categories: flatCategories,
+      categories: categoriesData?.flat || [],
       currentCategoryId: modalState.currentCategory?.id,
       onSubmit:
         modalState.mode === "create" ? handleCreateSubmit : handleUpdateSubmit,
       onClose: closeModal,
-      loading,
-      error,
+      isPending:
+        modalState.mode === "create"
+          ? createMutation.isPending
+          : updateMutation.isPending,
+      error: (modalState.mode === "create"
+        ? createMutation.error
+        : updateMutation.error) as string | null,
     }),
     [
       modalState,
-      flatCategories,
+      categoriesData,
       handleCreateSubmit,
       handleUpdateSubmit,
       closeModal,
-      loading,
-      error,
+      createMutation.isPending,
+      updateMutation.isPending,
+      createMutation.error,
+      updateMutation.error,
     ]
   );
 
-  if (loading)
+  if (isLoading)
     return <div className={styles.loading}>Loading categories...</div>;
-  if (error) return <div className={styles.error}>{error}</div>;
+  if (isError) return <div className={styles.error}>{error?.toString()}</div>;
 
   return (
     <div className={styles.container}>
@@ -292,14 +297,14 @@ const AdminCategories: React.FC = () => {
         <button
           onClick={openCreateModal}
           className={styles.createButton}
-          disabled={loading}
+          disabled={isLoading || deleteMutation.isPending}
         >
           Create New Category
         </button>
       </div>
 
       <div className={styles.categoriesList}>
-        {categories.map((category) => renderCategory(category))}
+        {categoriesData?.tree.map((category) => renderCategory(category))}
       </div>
 
       {modalState.show && <CategoryModal {...modalProps} />}

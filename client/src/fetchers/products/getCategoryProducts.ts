@@ -1,8 +1,5 @@
 import { api } from "../../api/axios";
-import type {
-  CategoryProductsResponse,
-  CategoryProductsParams,
-} from "./types";
+import type { CategoryProductsResponse, CategoryProductsParams } from "./types";
 
 /**
  * Fetches products in a category (including subcategories)
@@ -30,26 +27,18 @@ export const getCategoryProducts = async (
     throw new Error("Minimum price cannot be greater than maximum price");
   }
 
-  try {
-    const response = await api.get<CategoryProductsResponse>(
-      `/products/category/${categoryId}`,
-      {
-        params: {
-          page: params?.page || 1,
-          limit: params?.limit || 10,
-          minPrice: params?.minPrice,
-          maxPrice: params?.maxPrice,
-          sortBy: params?.sortBy,
-          order: params?.order || "ASC",
-        },
-      }
-    );
-    return response.data;
-  } catch (error) {
-    console.error(
-      `Failed to fetch products for category ${categoryId}:`,
-      error
-    );
-    throw error;
-  }
+  const response = await api.get<CategoryProductsResponse>(
+    `/products/category/${categoryId}`,
+    {
+      params: {
+        page: params?.page || 1,
+        limit: params?.limit || 10,
+        minPrice: params?.minPrice,
+        maxPrice: params?.maxPrice,
+        sortBy: params?.sortBy,
+        order: params?.order || "ASC",
+      },
+    }
+  );
+  return response.data;
 };

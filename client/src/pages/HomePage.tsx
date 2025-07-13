@@ -1,26 +1,18 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useState, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { categories, products } from "../fetchers";
+import type { Category } from "../fetchers/categories/types";
 import styles from "../css/HomePage.module.css";
 import ProductsArea from "../components/ProductsArea";
-import type { Category } from "../fetchers/categories";
-import type {
-  CategoryProductsParams,
-  RecommendedProductsParams,
-} from "../fetchers/products";
 
 const HomePage: React.FC = () => {
-  // Categories state
-  const [categoriesList, setCategoriesList] = useState<Category[]>([]);
-  const [categoriesLoading, setCategoriesLoading] = useState<boolean>(true);
-  const [categoriesError, setCategoriesError] = useState<string | null>(null);
-
-  // Selected category state
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 12,
+  });
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(
     null
   );
-  const [productsAreaKey, setProductsAreaKey] = useState(0);
-
-  // Filter states
   const [minPrice, setMinPrice] = useState<number | undefined>();
   const [maxPrice, setMaxPrice] = useState<number | undefined>();
   const [sortBy, setSortBy] = useState<"price" | "title" | "createdAt">(
@@ -28,148 +20,131 @@ const HomePage: React.FC = () => {
   );
   const [order, setOrder] = useState<"ASC" | "DESC">("DESC");
 
-  // Fetch categories
-  useEffect(() => {
-    const fetchCategoriesData = async () => {
-      try {
-        setCategoriesLoading(true);
-        const response = await categories.getCategories();
-        setCategoriesList(response.data);
-      } catch (err) {
-        setCategoriesError("Failed to load categories");
-        console.error(err);
-      } finally {
-        setCategoriesLoading(false);
+  const {
+    data: categoriesList,
+    isLoading: categoriesLoading,
+    error: categoriesError,
+  } = useQuery({
+    queryKey: ["categories"],
+    queryFn: async () => {
+      const response = await categories.getCategories();
+      return response.data;
+    },
+  });
+
+  const {
+    data: productsData,
+    isLoading: productsLoading,
+    error: productsError,
+  } = useQuery({
+    queryKey: [
+      "products",
+      selectedCategory?.id,
+      pagination.page,
+      pagination.limit,
+      minPrice,
+      maxPrice,
+      sortBy,
+      order,
+    ],
+    queryFn: async () => {
+      if (selectedCategory) {
+        const response = await products.getCategoryProducts(
+          selectedCategory.id,
+          {
+            page: pagination.page,
+            limit: pagination.limit,
+            minPrice,
+            maxPrice,
+            sortBy,
+            order,
+          }
+        );
+        return response.data;
+      } else {
+        const response = await products.getRecommendedProducts({
+          page: pagination.page,
+          limit: pagination.limit,
+        });
+        return response.data;
       }
-    };
+    },
+  });
 
-    fetchCategoriesData();
-  }, []);
-
-  const handleCategoryClick = useCallback((category: Category) => {
+  const handleCategoryClick = (category: Category) => {
     setSelectedCategory(category);
+    setPagination((prev) => ({ ...prev, page: 1 }));
+  };
+
+  const handlePageChange = useCallback((newPage: number) => {
+    setPagination((prev) => ({ ...prev, page: newPage }));
   }, []);
 
-  const handleMinPriceChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const value = e.target.value;
+  const handleMinPriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    if (value === "") {
+      setMinPrice(undefined);
+      return;
+    }
+    let numValue = Number(value);
+    if (isNaN(numValue)) return;
+    numValue = Math.max(0, numValue);
+    if (maxPrice !== undefined && numValue > maxPrice) {
+      numValue = maxPrice;
+    }
+    setMinPrice(numValue);
+    setPagination((prev) => ({ ...prev, page: 1 }));
+  };
 
-      if (value === "") {
-        setMinPrice(undefined);
-        return;
-      }
+  const handleMaxPriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    if (value === "") {
+      setMaxPrice(undefined);
+      return;
+    }
+    let numValue = Number(value);
+    if (isNaN(numValue)) return;
+    numValue = Math.max(0, numValue);
+    if (minPrice !== undefined && numValue < minPrice) {
+      numValue = minPrice;
+    }
+    setMaxPrice(numValue);
+    setPagination((prev) => ({ ...prev, page: 1 }));
+  };
 
-      let numValue = Number(value);
-      if (isNaN(numValue)) return;
-
-      numValue = Math.max(0, numValue);
-
-      if (maxPrice !== undefined && numValue > maxPrice) {
-        numValue = maxPrice;
-      }
-
-      setMinPrice(numValue);
-      setProductsAreaKey((prev) => prev + 1);
-    },
-    [maxPrice]
-  );
-
-  const handleMaxPriceChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const value = e.target.value;
-
-      if (value === "") {
-        setMaxPrice(undefined);
-        return;
-      }
-
-      let numValue = Number(value);
-      if (isNaN(numValue)) return;
-
-      numValue = Math.max(0, numValue);
-
-      if (minPrice !== undefined && numValue < minPrice) {
-        numValue = minPrice;
-      }
-
-      setMaxPrice(numValue);
-      setProductsAreaKey((prev) => prev + 1);
-    },
-    [minPrice]
-  );
-
-  const handleClearFilters = useCallback(() => {
+  const handleClearFilters = () => {
     setMinPrice(undefined);
     setMaxPrice(undefined);
     setSortBy("createdAt");
     setOrder("DESC");
-    setProductsAreaKey((prev) => prev + 1);
-  }, []);
+    setPagination((prev) => ({ ...prev, page: 1 }));
+  };
 
-  const renderCategory = useCallback(
-    (category: Category, depth = 0) => (
-      <div key={category.id} className={styles.categoryItem}>
-        <div
-          className={`${styles.categoryName} ${
-            selectedCategory?.id === category.id ? styles.selected : ""
-          }`}
-          onClick={() => handleCategoryClick(category)}
-          onMouseEnter={(e) =>
-            (e.currentTarget.style.textDecoration = "underline")
-          }
-          onMouseLeave={(e) => (e.currentTarget.style.textDecoration = "none")}
-        >
-          {category.name}
-        </div>
-        {category.children.length > 0 && (
-          <div
-            className={styles.childrenContainer}
-            style={{ marginLeft: `${depth * 10}px` }}
-          >
-            <div className={styles.childrenScroller}>
-              {category.children.map((child) =>
-                renderCategory(child, depth + 1)
-              )}
-            </div>
-          </div>
-        )}
+  const renderCategory = (category: Category, depth = 0) => (
+    <div key={category.id} className={styles.categoryItem}>
+      <div
+        className={`${styles.categoryName} ${
+          selectedCategory?.id === category.id ? styles.selected : ""
+        }`}
+        onClick={() => handleCategoryClick(category)}
+        onMouseEnter={(e) =>
+          (e.currentTarget.style.textDecoration = "underline")
+        }
+        onMouseLeave={(e) => (e.currentTarget.style.textDecoration = "none")}
+      >
+        {category.name}
       </div>
-    ),
-    [handleCategoryClick, selectedCategory]
-  );
-
-  const getCategoryProducts = useCallback(
-    async (params: CategoryProductsParams) => {
-      if (!selectedCategory)
-        return {
-          data: [],
-          pagination: { page: 1, limit: 12, total: 0, totalPages: 1 },
-        };
-
-      const response = await products.getCategoryProducts(selectedCategory.id, {
-        ...params,
-        minPrice,
-        maxPrice,
-        sortBy,
-        order,
-      });
-      return {
-        data: response.data.data,
-        pagination: response.data.pagination,
-      };
-    },
-    [selectedCategory, minPrice, maxPrice, sortBy, order]
-  );
-
-  const getRecommendedProducts = useCallback(
-    async (params: RecommendedProductsParams) => {
-      const response = await products.getRecommendedProducts(params);
-      return {
-        data: response.data.data,
-        pagination: response.data.pagination,
-      };
-    },
-    []
+      {category.children.length > 0 && (
+        <div
+          className={styles.childrenContainer}
+          style={{ marginLeft: `${depth * 10}px` }}
+        >
+          <div className={styles.childrenScroller}>
+            {category.children.map((child) => renderCategory(child, depth + 1))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 
   return (
@@ -178,10 +153,10 @@ const HomePage: React.FC = () => {
         {categoriesLoading ? (
           <div className={styles.loading}>Loading categories...</div>
         ) : categoriesError ? (
-          <div className={styles.error}>{categoriesError}</div>
+          <div className={styles.error}>Failed to load categories</div>
         ) : (
           <div className={styles.categoriesList}>
-            {categoriesList.map(renderCategory)}
+            {categoriesList?.map(renderCategory)}
           </div>
         )}
       </div>
@@ -243,23 +218,20 @@ const HomePage: React.FC = () => {
         )}
 
         <div className={styles.productsContainer}>
-          {selectedCategory ? (
-            <ProductsArea
-              key={`category-${selectedCategory.id}-${productsAreaKey}`}
-              title={`Products in "${selectedCategory.name}"`}
-              fetchFunction={getCategoryProducts}
-              defaultLimit={12}
-              columns={4}
-            />
-          ) : (
-            <ProductsArea
-              key="recommended"
-              title="Recommended Products"
-              fetchFunction={getRecommendedProducts}
-              defaultLimit={12}
-              columns={4}
-            />
-          )}
+          <ProductsArea
+            title={
+              selectedCategory
+                ? `Products in "${selectedCategory.name}"`
+                : "Recommended Products"
+            }
+            products={productsData?.data || []}
+            currentPage={pagination.page}
+            totalPages={productsData?.pagination.totalPages || 1}
+            onPageChange={handlePageChange}
+            columns={4}
+            loading={productsLoading}
+            error={productsError ? "Failed to load products" : null}
+          />
         </div>
       </div>
     </div>

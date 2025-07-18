@@ -41,4 +41,6 @@ export class Category {
     inverseJoinColumn: { name: 'product_id', referencedColumnName: 'id' },
   })
   products: Product[];
+  nsleft: number;
+  nsright: number;
 }

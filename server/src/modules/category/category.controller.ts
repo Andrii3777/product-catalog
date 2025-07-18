@@ -1,4 +1,4 @@
-import { Controller, Get, HttpStatus } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Post } from '@nestjs/common';
 import { CategoryService } from './category.service';
 import { ResponseDto, formatResponse } from '../../utils/response.util';
 import { ApiResponse, ApiTags } from '@nestjs/swagger';
@@ -21,5 +21,10 @@ export class CategoryController {
       'Categories tree retrieved successfully',
       categories,
     );
+  }
+
+  @Post('/rebuild-tree-structure')
+  async rebuildTreeStructure(): Promise<void> {
+    await this.categoryService.rebuildTreeStructure();
   }
 }

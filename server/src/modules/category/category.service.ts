@@ -19,6 +19,68 @@ export class CategoryService {
     private readonly productRepository: Repository<Product>,
   ) {}
 
+  async rebuildTreeStructure(): Promise<void> {
+    return this.categoryRepository.manager.transaction(async (manager) => {
+      // 1. Get a flat list of categories with parent information
+      const categories = await manager.query(`
+      SELECT id, name, "parentId", "created_at" 
+      FROM categories 
+      ORDER BY "parentId" NULLS FIRST, "created_at" ASC
+    `);
+
+      // 2. Build a map for quick access
+      const categoryMap: Map<string, Category> = new Map(
+        categories.map((c) => [c.id, c]),
+      );
+
+      // 3. Initialize counters
+      const counters = new Map();
+      let globalCounter = 1;
+
+      // 4. Recursive function
+      const processCategory = (categoryId: string): number => {
+        const category = categoryMap.get(categoryId);
+        if (!category) return globalCounter;
+
+        category.nsleft = globalCounter++;
+        counters.set(category.id, { nsleft: category.nsleft });
+
+        // Process children
+        const children = categories.filter((c) => c.parentId === category.id);
+        for (const child of children) {
+          globalCounter = processCategory(child.id);
+        }
+
+        category.nsright = globalCounter++;
+        counters.set(category.id, {
+          ...counters.get(category.id),
+          nsright: category.nsright,
+        });
+
+        return globalCounter;
+      };
+
+      // 5. Process root categories
+      const roots = categories.filter((c) => !c.parentId);
+      for (const root of roots) {
+        globalCounter = processCategory(root.id);
+      }
+
+      // 6. Mass update
+      const updateQueries = [];
+      for (const [id, { nsleft, nsright }] of counters) {
+        updateQueries.push(
+          manager.query(
+            `UPDATE categories SET nsleft = $1, nsright = $2 WHERE id = $3`,
+            [nsleft, nsright, id],
+          ),
+        );
+      }
+
+      await Promise.all(updateQueries);
+    });
+  }
+
   async createCategory(
     createCategoryDto: CreateCategoryDto,
   ): Promise<Category> {
@@ -57,86 +119,94 @@ export class CategoryService {
     id: string,
     updateCategoryDto: UpdateCategoryDto,
   ): Promise<Category> {
-    return this.categoryRepository.manager.transaction(async (manager) => {
-      const category = await manager.findOne(Category, {
-        where: { id },
-        relations: ['parent', 'children'],
-      });
-      if (!category) {
-        throw new NotFoundException('Category not found');
-      }
-
-      const { name, parentId } = updateCategoryDto;
-
-      if (name) {
-        category.name = name;
-      }
-
-      if (parentId !== undefined) {
-        if (parentId === category.id) {
-          throw new BadRequestException('Category cannot be its own parent');
-        }
-
-        if (parentId === null) {
-          const existingRootCount = await manager.count(Category, {
-            where: { parent: null },
-          });
-          if (existingRootCount > 0) {
-            throw new BadRequestException(
-              'Root category already exists. Only one root category is allowed',
-            );
-          }
-          category.parent = null;
-        } else {
-          const parent = await manager.findOne(Category, {
-            where: { id: parentId },
-          });
-          if (!parent) {
-            throw new NotFoundException('Parent category not found');
-          }
-
-          const descendantsTree = await manager
-            .getTreeRepository(Category)
-            .findDescendantsTree(category);
-
-          const allDescendants = this.flattenTree(descendantsTree);
-          const isDescendant = allDescendants.some(
-            (desc) => desc.id === parentId,
-          );
-
-          if (isDescendant) {
-            throw new BadRequestException(
-              'Cannot set a descendant category as parent',
-            );
-          }
-
-          category.parent = parent;
-        }
-
-        await manager.save(category);
-
-        const fullDescendantsTree = await manager
-          .getTreeRepository(Category)
-          .findDescendantsTree(category);
-
-        const allDescendants = this.flattenTree(fullDescendantsTree).filter(
-          (desc) => desc.id !== category.id,
-        );
-
-        if (category.children) {
-          for (const child of category.children) {
-            child.parent = category;
-            await manager.save(child);
-          }
-        }
-
-        return manager.findOne(Category, {
+    const updatedCategory = await this.categoryRepository.manager.transaction(
+      async (manager) => {
+        const category = await manager.findOne(Category, {
           where: { id },
           relations: ['parent', 'children'],
         });
-      }
+        if (!category) {
+          throw new NotFoundException('Category not found');
+        }
 
-      return manager.save(category);
+        const { name, parentId } = updateCategoryDto;
+
+        if (name) {
+          category.name = name;
+        }
+
+        if (parentId !== undefined) {
+          if (parentId === category.id) {
+            throw new BadRequestException('Category cannot be its own parent');
+          }
+
+          if (parentId === null) {
+            const existingRootCount = await manager.count(Category, {
+              where: { parent: null },
+            });
+            if (existingRootCount > 0) {
+              throw new BadRequestException(
+                'Root category already exists. Only one root category is allowed',
+              );
+            }
+            category.parent = null;
+          } else {
+            const parent = await manager.findOne(Category, {
+              where: { id: parentId },
+            });
+            if (!parent) {
+              throw new NotFoundException('Parent category not found');
+            }
+
+            const descendantsTree = await manager
+              .getTreeRepository(Category)
+              .findDescendantsTree(category);
+
+            const allDescendants = this.flattenTree(descendantsTree);
+            const isDescendant = allDescendants.some(
+              (desc) => desc.id === parentId,
+            );
+
+            if (isDescendant) {
+              throw new BadRequestException(
+                'Cannot set a descendant category as parent',
+              );
+            }
+
+            category.parent = parent;
+          }
+
+          await manager.save(category);
+
+          const fullDescendantsTree = await manager
+            .getTreeRepository(Category)
+            .findDescendantsTree(category);
+
+          const allDescendants = this.flattenTree(fullDescendantsTree).filter(
+            (desc) => desc.id !== category.id,
+          );
+
+          if (category.children) {
+            for (const child of category.children) {
+              child.parent = category;
+              await manager.save(child);
+            }
+          }
+
+          return manager.findOne(Category, {
+            where: { id },
+            relations: ['parent', 'children'],
+          });
+        }
+
+        return manager.save(category);
+      },
+    );
+
+    await this.rebuildTreeStructure();
+    return this.categoryRepository.findOne({
+      where: { id },
+      relations: ['parent', 'children'],
     });
   }
 

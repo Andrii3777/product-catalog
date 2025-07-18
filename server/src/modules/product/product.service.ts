@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { CategoryProductsFilters } from './dto/category-products-query.dto';
 import { Category } from '../category/entities/category.entity';
 import { InjectRepository } from '@nestjs/typeorm';
-import { TreeRepository, Repository } from 'typeorm';
+import { TreeRepository, Repository, EntityManager } from 'typeorm';
 import { Product, ViewedProduct } from './entities/product.entity';
 import { SearchQueryDto, PopularQueryDto } from './dto/product-query.dto';
 import { PaginationDto } from '../utils/dto/pagination.dto';
@@ -138,63 +138,70 @@ export class ProductService {
   }
 
   async getProductById(id: string, userId?: string) {
-    console.log('userId: ', userId);
-    const product = await this.productRepository.findOne({
-      where: { id },
-      relations: ['categories', 'images', 'feedbacks'],
+    return this.productRepository.manager.transaction(async (manager) => {
+      const product = await manager.findOne(Product, {
+        where: { id },
+        relations: ['categories', 'images', 'feedbacks'],
+      });
+
+      if (!product) {
+        throw new NotFoundException('Product not found');
+      }
+
+      await manager.update(Product, id, { views: product.views + 1 });
+
+      if (userId) {
+        await this.addToViewedProducts(userId, product.id, manager);
+      }
+
+      return product;
     });
-
-    if (!product) {
-      throw new NotFoundException('Product not found');
-    }
-
-    await this.productRepository.update(id, {
-      views: product.views + 1,
-    });
-
-    if (userId) {
-      await this.addToViewedProducts(userId, product.id);
-    }
-
-    return product;
   }
 
-  private async addToViewedProducts(userId: string, productId: string) {
-    const existing = await this.viewedProductRepository.findOne({
+  private async addToViewedProducts(
+    userId: string,
+    productId: string,
+    manager: EntityManager,
+  ) {
+    const existing = await manager.findOne(ViewedProduct, {
       where: { user: { id: userId }, product: { id: productId } },
     });
 
     if (existing) {
       // Update the view time if the record already exists
-      await this.viewedProductRepository.update(existing.id, {
+      await manager.update(ViewedProduct, existing.id, {
         viewedAt: new Date(),
       });
     } else {
-      await this.viewedProductRepository.save({
+      await manager.save(ViewedProduct, {
         user: { id: userId },
         product: { id: productId },
       });
 
       // Check the limit and delete old records if necessary
-      await this.enforceViewedProductsLimit(userId);
+      await this.enforceViewedProductsLimit(userId, manager);
     }
   }
 
-  private async enforceViewedProductsLimit(userId: string, limit = 10) {
-    const count = await this.viewedProductRepository.count({
+  private async enforceViewedProductsLimit(
+    userId: string,
+    manager: EntityManager,
+    limit = 10,
+  ) {
+    const count = await manager.count(ViewedProduct, {
       where: { user: { id: userId } },
     });
 
     if (count > limit) {
       // Find the oldest records above the limit
-      const oldest = await this.viewedProductRepository.find({
+      const oldest = await manager.find(ViewedProduct, {
         where: { user: { id: userId } },
         order: { viewedAt: 'ASC' },
         take: count - limit,
       });
 
       // delete them
-      await this.viewedProductRepository.remove(oldest);
+      await manager.remove(ViewedProduct, oldest);
     }
   }
 
@@ -282,58 +289,68 @@ export class ProductService {
   }
 
   async createProduct(createProductDto: CreateProductDto): Promise<Product> {
-    const { title, description, price, categoryId } = createProductDto;
+    return this.productRepository.manager.transaction(async (manager) => {
+      const { title, description, price, categoryId } = createProductDto;
 
-    const product = this.productRepository.create({
-      title,
-      description,
-      price,
-      views: 0,
-      isRecommended: false,
-    });
-
-    if (categoryId) {
-      const category = await this.categoryRepository.findOne({
-        where: { id: categoryId },
+      const product = manager.create(Product, {
+        title,
+        description,
+        price,
+        views: 0,
+        isRecommended: false,
       });
-      if (!category) {
-        throw new NotFoundException('Category not found');
-      }
-      product.categories = [category];
-    }
 
-    return this.productRepository.save(product);
+      if (categoryId) {
+        const category = await manager.findOne(Category, {
+          where: { id: categoryId },
+        });
+        if (!category) {
+          throw new NotFoundException('Category not found');
+        }
+        product.categories = [category];
+      }
+
+      return manager.save(product);
+    });
   }
 
   async updateProduct(
     id: string,
     updateProductDto: UpdateProductDto,
   ): Promise<Product> {
-    const product = await this.productRepository.findOne({ where: { id } });
-    if (!product) {
-      throw new NotFoundException('Product not found');
-    }
-
-    if (updateProductDto.categoryId) {
-      const category = await this.categoryRepository.findOne({
-        where: { id: updateProductDto.categoryId },
-      });
-      if (!category) {
-        throw new NotFoundException('Category not found');
+    return this.productRepository.manager.transaction(async (manager) => {
+      const product = await manager.findOne(Product, { where: { id } });
+      if (!product) {
+        throw new NotFoundException('Product not found');
       }
-      product.categories = [category];
-    }
 
-    Object.assign(product, updateProductDto);
-    return this.productRepository.save(product);
+      if (updateProductDto.categoryId) {
+        const category = await manager.findOne(Category, {
+          where: { id: updateProductDto.categoryId },
+        });
+        if (!category) {
+          throw new NotFoundException('Category not found');
+        }
+        product.categories = [category];
+      }
+
+      Object.assign(product, updateProductDto);
+      return manager.save(product);
+    });
   }
 
   async deleteProduct(id: string): Promise<void> {
-    const product = await this.productRepository.findOne({ where: { id } });
-    if (!product) {
-      throw new NotFoundException('Product not found');
-    }
-    await this.productRepository.remove(product);
+    return this.productRepository.manager.transaction(async (manager) => {
+      const product = await manager.findOne(Product, {
+        where: { id },
+      });
+
+      if (!product) {
+        throw new NotFoundException('Product not found');
+      }
+
+      await manager.remove(Product, product);
+    });
   }
 
   async addToRecommended(id: string): Promise<Product> {

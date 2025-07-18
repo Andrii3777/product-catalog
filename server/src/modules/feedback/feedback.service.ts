@@ -25,26 +25,28 @@ export class FeedbackService {
    * @returns The created feedback
    */
   async createFeedback(userId: string, dto: CreateFeedbackDto) {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
+    return this.feedbackRepository.manager.transaction(async (manager) => {
+      const user = await manager.findOne(User, { where: { id: userId } });
+      if (!user) {
+        throw new NotFoundException('User not found');
+      }
 
-    const product = await this.productRepository.findOne({
-      where: { id: dto.productId },
+      const product = await manager.findOne(Product, {
+        where: { id: dto.productId },
+      });
+      if (!product) {
+        throw new NotFoundException('Product not found');
+      }
+
+      const feedback = manager.create(Feedback, {
+        rating: dto.rating,
+        message: dto.message,
+        user,
+        product,
+      });
+
+      return manager.save(feedback);
     });
-    if (!product) {
-      throw new NotFoundException('Product not found');
-    }
-
-    const feedback = this.feedbackRepository.create({
-      rating: dto.rating,
-      message: dto.message,
-      user,
-      product,
-    });
-
-    return this.feedbackRepository.save(feedback);
   }
 
   /**

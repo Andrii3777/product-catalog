@@ -4,7 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { User } from './entities/user.entity';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -15,6 +15,12 @@ export class UserService {
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
   ) {}
+
+  async transaction<T>(
+    runInTransaction: (manager: EntityManager) => Promise<T>,
+  ) {
+    return this.userRepository.manager.transaction(runInTransaction);
+  }
 
   async createUser(createUserDto: CreateUserDto): Promise<User> {
     const { email, name, passwordHash } = createUserDto;
@@ -28,6 +34,23 @@ export class UserService {
       passwordHash,
     });
     return this.userRepository.save(newUser);
+  }
+
+  async createUserWithTransaction(
+    createUserDto: CreateUserDto,
+    manager: EntityManager,
+  ): Promise<User> {
+    const { email, name, passwordHash } = createUserDto;
+    const existingUser = await manager.findOne(User, { where: { email } });
+    if (existingUser) {
+      throw new BadRequestException('Email is already in use');
+    }
+    const newUser = manager.create(User, {
+      email,
+      name,
+      passwordHash,
+    });
+    return manager.save(newUser);
   }
 
   async getAllUsers(): Promise<User[]> {
@@ -47,12 +70,14 @@ export class UserService {
     return user;
   }
 
-  async getUserByEmail(email: string): Promise<User | null> {
-    const user = await this.userRepository.findOne({
-      where: { email },
-    });
-
-    return user;
+  async getUserByEmail(
+    email: string,
+    manager?: EntityManager,
+  ): Promise<User | null> {
+    const repository = manager
+      ? manager.getRepository(User)
+      : this.userRepository;
+    return repository.findOne({ where: { email } });
   }
 
   async updateUser(id: string, updateUserDto: UpdateUserDto): Promise<User> {

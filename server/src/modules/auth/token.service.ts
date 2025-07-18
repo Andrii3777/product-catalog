@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { RefreshToken } from './entities/refresh-token.entity';
 import { User } from '../user/entities/user.entity';
 import { JwtPayload } from './interfaces/jwt-payload.interface';
@@ -37,6 +37,25 @@ export class TokenService {
     return this.refreshTokenRepository.findOne({
       where: { user: { id: userId } },
     });
+  }
+
+  async saveRefreshTokenWithTransaction(
+    userId: string,
+    refreshToken: string,
+    manager: EntityManager,
+  ) {
+    const existingToken = await manager.findOne(RefreshToken, {
+      where: { user: { id: userId } },
+    });
+
+    if (existingToken) {
+      await manager.update(RefreshToken, existingToken.id, { refreshToken });
+    } else {
+      await manager.save(RefreshToken, {
+        refreshToken,
+        user: { id: userId },
+      });
+    }
   }
 
   async saveRefreshToken(userId: string, refreshToken: string) {

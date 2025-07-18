@@ -31,61 +31,86 @@ export class ImageService {
     files: Express.Multer.File[],
     productId: string,
   ): Promise<Image[]> {
-    const product = await this.productRepo.findOne({
-      where: { id: productId },
-    });
-    if (!product) throw new NotFoundException('Product not found');
+    return this.imageRepo.manager.transaction(async (manager) => {
+      const product = await manager.findOne(Product, {
+        where: { id: productId },
+      });
+      if (!product) throw new NotFoundException('Product not found');
 
-    await fs.mkdir(ORIGINALS_DIR, { recursive: true });
-    await fs.mkdir(PREVIEWS_DIR, { recursive: true });
+      await fs.mkdir(ORIGINALS_DIR, { recursive: true });
+      await fs.mkdir(PREVIEWS_DIR, { recursive: true });
 
-    const savedImages: Image[] = [];
-
-    for (const file of files) {
-      const id = uuidv4();
-      const originalName = `${id}.webp`;
-      const previewName = `${id}-preview.webp`;
-
-      const originalPath = path.join(ORIGINALS_DIR, originalName);
-      const previewPath = path.join(PREVIEWS_DIR, previewName);
-
-      const buffer = await fs.readFile(file.path); // Read tmp file
+      const savedImages: Image[] = [];
+      const tempFilesToDelete: string[] = [];
+      const processedFilesToDelete: string[] = [];
 
       try {
-        // Save original
-        await sharp(buffer)
-          .toFormat('webp', { quality: 80 })
-          .toFile(originalPath);
+        for (const file of files) {
+          tempFilesToDelete.push(file.path);
+          const id = uuidv4();
+          const originalName = `${id}.webp`;
+          const previewName = `${id}-preview.webp`;
 
-        // Save preview
-        await sharp(buffer)
-          .resize(300, 300, { fit: 'cover', position: 'center' })
-          .toFormat('webp', { quality: 80 })
-          .toFile(previewPath);
+          const originalPath = path.join(ORIGINALS_DIR, originalName);
+          const previewPath = path.join(PREVIEWS_DIR, previewName);
 
-        const { size } = await fs.stat(originalPath);
+          const buffer = await fs.readFile(file.path);
 
-        const image = this.imageRepo.create({
-          id,
-          originalPath: originalName,
-          previewPath: previewName,
-          fileSize: size,
-          product,
-        });
+          try {
+            // Process and save images
+            await Promise.all([
+              sharp(buffer)
+                .toFormat('webp', { quality: 80 })
+                .toFile(originalPath),
+              sharp(buffer)
+                .resize(300, 300, { fit: 'cover', position: 'center' })
+                .toFormat('webp', { quality: 80 })
+                .toFile(previewPath),
+            ]);
 
-        const saved = await this.imageRepo.save(image);
-        savedImages.push(saved);
-      } catch (err) {
-        console.error('Image processing failed:', err);
-        await fs.unlink(file.path).catch(() => {});
-        await fs.unlink(originalPath).catch(() => {});
-        await fs.unlink(previewPath).catch(() => {});
-        throw new BadRequestException('Image processing failed');
+            processedFilesToDelete.push(originalPath, previewPath);
+
+            const { size } = await fs.stat(originalPath);
+
+            const image = manager.create(Image, {
+              id,
+              originalPath: originalName,
+              previewPath: previewName,
+              fileSize: size,
+              product,
+            });
+
+            const saved = await manager.save(image);
+            savedImages.push(saved);
+
+            // Remove from delete list if successfully saved
+            processedFilesToDelete.splice(
+              processedFilesToDelete.indexOf(originalPath),
+              1,
+            );
+            processedFilesToDelete.splice(
+              processedFilesToDelete.indexOf(previewPath),
+              1,
+            );
+          } catch (err) {
+            console.error('Image processing failed:', err);
+            throw new BadRequestException('Image processing failed');
+          }
+        }
+
+        return savedImages;
+      } catch (error) {
+        // Cleanup processed files if error occurred
+        await Promise.all(
+          processedFilesToDelete.map((file) => fs.unlink(file).catch(() => {})),
+        );
+        throw error;
       } finally {
-        await fs.unlink(file.path).catch(() => {}); // delete tmp file
+        // Cleanup temp files in any case
+        await Promise.all(
+          tempFilesToDelete.map((file) => fs.unlink(file).catch(() => {})),
+        );
       }
-    }
-
-    return savedImages;
+    });
   }
 }

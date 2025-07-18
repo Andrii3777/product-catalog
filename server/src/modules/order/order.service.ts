@@ -27,53 +27,55 @@ export class OrderService {
   ) {}
 
   async createOrder(userId: string, dto: CreateOrderDto) {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
+    return this.orderRepository.manager.transaction(async (manager) => {
+      const user = await manager.findOne(User, { where: { id: userId } });
+      if (!user) {
+        throw new NotFoundException('User not found');
+      }
 
-    // Get all cart items by their IDs
-    const cartItems = await this.cartRepository.find({
-      where: { id: In(dto.cartItemIds), user: { id: userId } },
-      relations: ['product'],
-    });
-
-    // Check if all requested cart items were found
-    if (cartItems.length !== dto.cartItemIds.length) {
-      throw new NotFoundException('One or more cart items not found');
-    }
-
-    // Create new order
-    const order = this.orderRepository.create({
-      deliveryAddress: dto.deliveryAddress,
-      contactPhone: dto.contactPhone,
-      status: OrderStatus.PENDING,
-      user,
-    });
-
-    // Save the order first to get its ID
-    const savedOrder = await this.orderRepository.save(order);
-
-    // Create order items for each cart item
-    const orderItems = cartItems.map((cartItem) => {
-      const itemTotal = cartItem.product.price * cartItem.quantity;
-      return this.orderItemRepository.create({
-        productTitle: cartItem.product.title,
-        productPrice: cartItem.product.price,
-        quantity: cartItem.quantity,
-        totalPrice: itemTotal,
-        product: cartItem.product,
-        order: savedOrder,
+      // Get all cart items by their IDs
+      const cartItems = await manager.find(CartItem, {
+        where: { id: In(dto.cartItemIds), user: { id: userId } },
+        relations: ['product'],
       });
+
+      // Check if all requested cart items were found
+      if (cartItems.length !== dto.cartItemIds.length) {
+        throw new NotFoundException('One or more cart items not found');
+      }
+
+      // Create new order
+      const order = manager.create(Order, {
+        deliveryAddress: dto.deliveryAddress,
+        contactPhone: dto.contactPhone,
+        status: OrderStatus.PENDING,
+        user,
+      });
+
+      // Save the order first to get its ID
+      const savedOrder = await manager.save(order);
+
+      // Create order items for each cart item
+      const orderItems = cartItems.map((cartItem) => {
+        const itemTotal = cartItem.product.price * cartItem.quantity;
+        return manager.create(OrderItem, {
+          productTitle: cartItem.product.title,
+          productPrice: cartItem.product.price,
+          quantity: cartItem.quantity,
+          totalPrice: itemTotal,
+          product: cartItem.product,
+          order: savedOrder,
+        });
+      });
+
+      // Save all order items
+      await manager.save(orderItems);
+
+      // Remove all cart items
+      await manager.remove(CartItem, cartItems);
+
+      return savedOrder;
     });
-
-    // Save all order items
-    await this.orderItemRepository.save(orderItems);
-
-    // Remove all cart items
-    await this.cartRepository.remove(cartItems);
-
-    return savedOrder;
   }
 
   async getOrderById(userId: string, orderId: string) {

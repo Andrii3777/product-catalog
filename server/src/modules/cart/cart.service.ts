@@ -23,82 +23,88 @@ export class CartService {
   }
 
   async addItem(userId: string, dto: AddToCartDto) {
-    const product = await this.productRepository.findOne({
-      where: { id: dto.productId },
-    });
+    return this.cartRepository.manager.transaction(async (manager) => {
+      const product = await manager.findOne(Product, {
+        where: { id: dto.productId },
+      });
 
-    if (!product) {
-      throw new NotFoundException('Product not found');
-    }
+      if (!product) {
+        throw new NotFoundException('Product not found');
+      }
 
-    const existingItem = await this.cartRepository.findOne({
-      where: {
+      const existingItem = await manager.findOne(CartItem, {
+        where: {
+          user: { id: userId },
+          product: { id: dto.productId },
+        },
+      });
+
+      if (existingItem) {
+        existingItem.quantity += dto.quantity;
+        return manager.save(existingItem);
+      }
+
+      const newItem = manager.create(CartItem, {
+        quantity: dto.quantity,
         user: { id: userId },
         product: { id: dto.productId },
-      },
+      });
+
+      return manager.save(newItem);
     });
-
-    if (existingItem) {
-      existingItem.quantity += dto.quantity;
-      return this.cartRepository.save(existingItem);
-    }
-
-    const newItem = this.cartRepository.create({
-      quantity: dto.quantity,
-      user: { id: userId },
-      product: { id: dto.productId },
-    });
-
-    return this.cartRepository.save(newItem);
   }
 
   async updateItems(userId: string, dto: UpdateCartItemsDto) {
-    const results = [];
+    return this.cartRepository.manager.transaction(async (manager) => {
+      const results = [];
 
-    for (const itemDto of dto.items) {
-      const item = await this.cartRepository.findOne({
-        where: {
-          user: { id: userId },
-          product: { id: itemDto.productId },
-        },
-        relations: ['product'],
-      });
+      for (const itemDto of dto.items) {
+        const item = await manager.findOne(CartItem, {
+          where: {
+            user: { id: userId },
+            product: { id: itemDto.productId },
+          },
+          relations: ['product'],
+        });
 
-      if (!item) {
+        if (!item) {
+          results.push({
+            productId: itemDto.productId,
+            success: false,
+            message: 'Cart item not found',
+          });
+          continue;
+        }
+
+        item.quantity = itemDto.quantity;
+        await manager.save(item);
         results.push({
           productId: itemDto.productId,
-          success: false,
-          message: 'Cart item not found',
+          success: true,
+          message: 'Cart item updated successfully',
         });
-        continue;
       }
 
-      item.quantity = itemDto.quantity;
-      await this.cartRepository.save(item);
-      results.push({
-        productId: itemDto.productId,
-        success: true,
-        message: 'Cart item updated successfully',
-      });
-    }
-
-    return results;
+      return results;
+    });
   }
 
   async removeItem(userId: string, productId: string) {
-    const item = await this.cartRepository.findOne({
-      where: {
-        user: { id: userId },
-        product: { id: productId },
-      },
+    return this.cartRepository.manager.transaction(async (manager) => {
+      const item = await manager.findOne(CartItem, {
+        where: {
+          user: { id: userId },
+          product: { id: productId },
+        },
+      });
+
+      if (!item) {
+        throw new NotFoundException('Cart item not found');
+      }
+
+      await manager.remove(item);
+      return { message: 'Item removed from cart' };
     });
-
-    if (!item) {
-      throw new NotFoundException('Cart item not found');
-    }
-
-    await this.cartRepository.remove(item);
-    return { message: 'Item removed from cart' };
   }
 
   async clear(userId: string) {

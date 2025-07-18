@@ -22,95 +22,156 @@ export class CategoryService {
   async createCategory(
     createCategoryDto: CreateCategoryDto,
   ): Promise<Category> {
-    const { name, parentId } = createCategoryDto;
+    return this.categoryRepository.manager.transaction(async (manager) => {
+      const { name, parentId } = createCategoryDto;
 
-    const category = this.categoryRepository.create({ name });
+      if (!parentId) {
+        const existingRootCount = await manager.count(Category, {
+          where: { parent: null },
+        });
 
-    if (parentId) {
-      const parent = await this.categoryRepository.findOne({
-        where: { id: parentId },
-      });
-      if (!parent) {
-        throw new NotFoundException('Parent category not found');
+        if (existingRootCount > 0) {
+          throw new BadRequestException(
+            'Root category already exists. Only one root category is allowed.',
+          );
+        }
       }
-      category.parent = parent;
-    }
 
-    return this.categoryRepository.save(category);
+      const category = manager.create(Category, { name });
+
+      if (parentId) {
+        const parent = await manager.findOne(Category, {
+          where: { id: parentId },
+        });
+        if (!parent) {
+          throw new NotFoundException('Parent category not found');
+        }
+        category.parent = parent;
+      }
+
+      return manager.save(category);
+    });
   }
 
-  // Update category
   async updateCategory(
     id: string,
     updateCategoryDto: UpdateCategoryDto,
   ): Promise<Category> {
-    const category = await this.categoryRepository.findOne({ where: { id } });
-    if (!category) {
-      throw new NotFoundException('Category not found');
-    }
-
-    const { name, parentId } = updateCategoryDto;
-
-    if (name) {
-      category.name = name;
-    }
-
-    if (parentId) {
-      // Check that the category does not become its own parent
-      if (parentId === category.id) {
-        throw new BadRequestException('Category cannot be its own parent');
-      }
-
-      const parent = await this.categoryRepository.findOne({
-        where: { id: parentId },
+    return this.categoryRepository.manager.transaction(async (manager) => {
+      const category = await manager.findOne(Category, {
+        where: { id },
+        relations: ['parent', 'children'],
       });
-      if (!parent) {
-        throw new NotFoundException('Parent category not found');
+      if (!category) {
+        throw new NotFoundException('Category not found');
       }
 
-      // Check that the new parent category is not a descendant of the current category
-      /* const descendants = await this.categoryRepository.findDescendants(parent);
-      if (descendants.some((descendant) => descendant.id === category.id)) {
-        throw new BadRequestException(
-          'Parent category cannot be a descendant of the current category',
+      const { name, parentId } = updateCategoryDto;
+
+      if (name) {
+        category.name = name;
+      }
+
+      if (parentId !== undefined) {
+        if (parentId === category.id) {
+          throw new BadRequestException('Category cannot be its own parent');
+        }
+
+        if (parentId === null) {
+          const existingRootCount = await manager.count(Category, {
+            where: { parent: null },
+          });
+          if (existingRootCount > 0) {
+            throw new BadRequestException(
+              'Root category already exists. Only one root category is allowed',
+            );
+          }
+          category.parent = null;
+        } else {
+          const parent = await manager.findOne(Category, {
+            where: { id: parentId },
+          });
+          if (!parent) {
+            throw new NotFoundException('Parent category not found');
+          }
+
+          const descendantsTree = await manager
+            .getTreeRepository(Category)
+            .findDescendantsTree(category);
+
+          const allDescendants = this.flattenTree(descendantsTree);
+          const isDescendant = allDescendants.some(
+            (desc) => desc.id === parentId,
+          );
+
+          if (isDescendant) {
+            throw new BadRequestException(
+              'Cannot set a descendant category as parent',
+            );
+          }
+
+          category.parent = parent;
+        }
+
+        await manager.save(category);
+
+        const fullDescendantsTree = await manager
+          .getTreeRepository(Category)
+          .findDescendantsTree(category);
+
+        const allDescendants = this.flattenTree(fullDescendantsTree).filter(
+          (desc) => desc.id !== category.id,
         );
-      } */
 
-      category.parent = parent;
-    }
+        if (category.children) {
+          for (const child of category.children) {
+            child.parent = category;
+            await manager.save(child);
+          }
+        }
 
-    return this.categoryRepository.save(category);
+        return manager.findOne(Category, {
+          where: { id },
+          relations: ['parent', 'children'],
+        });
+      }
+
+      return manager.save(category);
+    });
   }
 
   async deleteCategory(id: string): Promise<void> {
-    const category = await this.categoryRepository.findOne({ where: { id } });
-    if (!category) {
-      throw new NotFoundException('Category not found');
-    }
+    return this.categoryRepository.manager.transaction(async (manager) => {
+      const category = await manager.findOne(Category, { where: { id } });
+      if (!category) {
+        throw new NotFoundException('Category not found');
+      }
 
-    // Get the category tree (including the category itself and its children)
-    const descendantsTree =
-      await this.categoryRepository.findDescendantsTree(category);
-    const allCategories = this.flattenTree(descendantsTree);
+      // Get the category tree (including the category itself and its children)
+      const descendantsTree = await manager
+        .getTreeRepository(Category)
+        .findDescendantsTree(category);
+      const allCategories = this.flattenTree(descendantsTree);
 
-    // Delete records from product_categories for all categories to be deleted
-    const categoryIds = allCategories.map((cat) => cat.id);
-    await this.categoryRepository.manager
-      .createQueryBuilder()
-      .delete()
-      .from('product_categories')
-      .where('category_id IN (:...ids)', { ids: categoryIds })
-      .execute();
-
-    // Delete categories in order from leaves to root (from end of array)
-    for (let i = allCategories.length - 1; i >= 0; i--) {
-      await this.categoryRepository.manager
+      // Delete records from product_categories for all categories to be deleted
+      const categoryIds = allCategories.map((cat) => cat.id);
+      await manager
         .createQueryBuilder()
         .delete()
-        .from('categories')
-        .where('id = :id', { id: allCategories[i].id })
+        .from('product_categories')
+        .where('category_id IN (:...ids)', { ids: categoryIds })
         .execute();
-    }
+
+      // Delete categories in order from leaves to root (from end of array)
+      for (let i = allCategories.length - 1; i >= 0; i--) {
+        await manager
+          .createQueryBuilder()
+          .delete()
+          .from('categories')
+          .where('id = :id', { id: allCategories[i].id })
+          .execute();
+      }
+    });
   }
 
   async getCategoriesTree(): Promise<Category[]> {

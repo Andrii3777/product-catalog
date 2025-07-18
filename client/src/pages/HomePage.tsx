@@ -25,7 +25,7 @@ const HomePage: React.FC = () => {
     isLoading: categoriesLoading,
     error: categoriesError,
   } = useQuery({
-    queryKey: ["categories"],
+    queryKey: ["categories", "tree"],
     queryFn: async () => {
       const response = await categories.getCategories();
       return response.data;

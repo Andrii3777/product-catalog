@@ -17,55 +17,75 @@ export class AuthService {
   ) {}
 
   async signup(signupDto: SignupDto) {
-    const { email, password, name } = signupDto;
+    return this.userService.transaction(async (manager) => {
+      const { email, password, name } = signupDto;
 
-    const existingUser = await this.userService.getUserByEmail(email);
-    if (existingUser) {
-      throw new BadRequestException('That email is already in use');
-    }
+      const existingUser = await this.userService.getUserByEmail(
+        email,
+        manager,
+      );
+      if (existingUser) {
+        throw new BadRequestException('That email is already in use');
+      }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const newUser = await this.userService.createUser({
-      email,
-      name,
-      passwordHash: hashedPassword,
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const newUser = await this.userService.createUserWithTransaction(
+        {
+          email,
+          name,
+          passwordHash: hashedPassword,
+        },
+        manager,
+      );
+
+      const tokens = await this.tokenService.generateTokens(newUser);
+      await this.tokenService.saveRefreshTokenWithTransaction(
+        newUser.id,
+        tokens.refreshToken,
+        manager,
+      );
+
+      return {
+        userId: newUser.id,
+        email: newUser.email,
+        role: newUser.role,
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      };
     });
-
-    const tokens = await this.tokenService.generateTokens(newUser);
-    await this.tokenService.saveRefreshToken(newUser.id, tokens.refreshToken);
-
-    return {
-      userId: newUser.id,
-      email: newUser.email,
-      role: newUser.role,
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-    };
   }
 
   async login(loginDto: LoginDto) {
-    const { email, password } = loginDto;
-    const user = await this.userService.getUserByEmail(email);
+    return this.userService.transaction(async (manager) => {
+      const { email, password } = loginDto;
 
-    if (!user) {
-      throw new UnauthorizedException('Email or password is incorrect');
-    }
+      const user = await this.userService.getUserByEmail(email, manager);
 
-    const isPasswordMatch = await bcrypt.compare(password, user.passwordHash);
-    if (!isPasswordMatch) {
-      throw new UnauthorizedException('Email or password is incorrect');
-    }
+      if (!user) {
+        throw new UnauthorizedException('Email or password is incorrect');
+      }
 
-    const tokens = await this.tokenService.generateTokens(user);
-    await this.tokenService.saveRefreshToken(user.id, tokens.refreshToken);
+      const isPasswordMatch = await bcrypt.compare(password, user.passwordHash);
+      if (!isPasswordMatch) {
+        throw new UnauthorizedException('Email or password is incorrect');
+      }
 
-    return {
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-    };
+      const tokens = await this.tokenService.generateTokens(user);
+
+      await this.tokenService.saveRefreshTokenWithTransaction(
+        user.id,
+        tokens.refreshToken,
+        manager,
+      );
+
+      return {
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      };
+    });
   }
 
   async logout(refreshToken: string) {

@@ -35,13 +35,17 @@ const CategoryModal: React.FC<{
       setParentId(initialParentId);
     }, [initialName, initialParentId, mode]);
 
+    const isFormValid = useMemo(() => {
+      return name.trim() && parentId !== "" && parentId !== null;
+    }, [name, parentId]);
+
     const handleSubmit = useCallback(
       async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!name.trim()) return;
+        if (!isFormValid) return;
         await onSubmit(name, parentId);
       },
-      [name, parentId, onSubmit]
+      [name, parentId, onSubmit, isFormValid]
     );
 
     const filteredCategories = useMemo(
@@ -74,11 +78,16 @@ const CategoryModal: React.FC<{
             <div className={modalStyles.formGroup}>
               <label>Parent Category:</label>
               <select
-                value={parentId || ""}
-                onChange={(e) => setParentId(e.target.value || null)}
+                value={parentId === null ? "" : parentId}
+                onChange={(e) => {
+                  // Сохраняем как null если выбрана пустая опция
+                  setParentId(e.target.value || null);
+                }}
                 disabled={isPending}
               >
-                <option value="">-- Select parent category --</option>
+                <option value="" disabled>
+                  -- Select parent category --
+                </option>
                 {filteredCategories.map(({ id, name }) => (
                   <option key={id} value={id}>
                     {name}
@@ -92,7 +101,7 @@ const CategoryModal: React.FC<{
             <button
               type="submit"
               className={modalStyles.submitButton}
-              disabled={isPending}
+              disabled={isPending || !isFormValid}
             >
               {isPending
                 ? mode === "create"
@@ -258,7 +267,7 @@ const AdminCategories: React.FC = () => {
   const modalProps = useMemo(
     () => ({
       mode: modalState.mode,
-      initialName: modalState.currentCategory?.name || "",
+      initialName: modalState.currentCategory?.name || "New Category Name",
       initialParentId: modalState.currentCategory?.parentId || null,
       categories: categoriesData?.flat || [],
       currentCategoryId: modalState.currentCategory?.id,

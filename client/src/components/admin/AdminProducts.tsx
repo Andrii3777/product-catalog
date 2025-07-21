@@ -1,104 +1,132 @@
-import React, { useState, useCallback, useMemo, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import React, { useState, useCallback, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { admin } from "../../fetchers";
 import { Table, Pagination, Switch, Image, Space, message } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import env from "../../configs/config";
 import styles from "../../css/admin/AdminProducts.module.css";
-import type { Category } from "../../fetchers/categories";
 import type { Product } from "../../fetchers/products";
 import AdminImageModal from "./AdminImageModal";
 import AdminProductModal from "./AdminProductModal";
 
 const AdminProducts: React.FC = () => {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [pagination, setPagination] = useState({
-    page: 1,
-    limit: 5,
-    total: 0,
-    totalPages: 1,
-  });
+  const queryClient = useQueryClient();
   const [modalState, setModalState] = useState({
     update: { show: false, currentProduct: null as Product | null },
     create: { show: false },
     image: { show: false, productId: "" },
   });
 
-  const { refetch } = useQuery({
-    queryKey: ["adminProducts", pagination.page, pagination.limit],
-    queryFn: async () => {
-      try {
-        setLoading(true);
-        const [productsResponse, categoriesResponse] = await Promise.all([
-          admin.products.getAdminProducts(pagination.page, pagination.limit),
-          admin.categories.getFlatCategories(),
-        ]);
-
-        setProducts(productsResponse.data.data);
-        setCategories(categoriesResponse.data);
-        setPagination((prev) => ({
-          ...prev,
-          total: productsResponse.data.pagination.total,
-          totalPages: productsResponse.data.pagination.totalPages,
-        }));
-        setError(null);
-        return productsResponse.data;
-      } catch (err) {
-        setError("Failed to load products");
-        console.error(err);
-        throw err;
-      } finally {
-        setLoading(false);
-      }
-    },
-    enabled: false,
+  const [paginationParams, setPaginationParams] = useState({
+    current: 1,
+    pageSize: 5,
   });
 
-  useEffect(() => {
-    refetch();
-  }, [refetch]);
-
-  const handlePageChange = useCallback(
-    (page: number, pageSize: number) => {
-      setPagination((prev) => ({ ...prev, page, limit: pageSize }));
-      refetch();
+  const {
+    data: productsData,
+    isLoading: isProductsLoading,
+    error: productsError,
+    refetch,
+  } = useQuery({
+    queryKey: [
+      "adminProducts",
+      paginationParams.current,
+      paginationParams.pageSize,
+    ],
+    queryFn: async () => {
+      const response = await admin.products.getAdminProducts(
+        paginationParams.current,
+        paginationParams.pageSize
+      );
+      return response.data;
     },
-    [refetch]
-  );
+  });
+
+  const {
+    data: categories,
+    isLoading: isCategoriesLoading,
+    error: categoriesError,
+    refetch: refetchCategories,
+  } = useQuery({
+    queryKey: ["adminCategories"],
+    queryFn: async () => {
+      const response = await admin.categories.getFlatCategories();
+      return response.data;
+    },
+    staleTime: 60 * 1000,
+  });
+
+  const handlePageChange = useCallback((page: number, pageSize: number) => {
+    setPaginationParams({ current: page, pageSize });
+  }, []);
 
   const handleRecommendChange = useCallback(
     async (product: Product, checked: boolean) => {
       try {
+        queryClient.setQueryData(
+          ["products"],
+          (oldData: { data: Product[] } | null) => {
+            if (!oldData) return oldData;
+
+            return {
+              ...oldData,
+              data: oldData.data.map((p: Product) =>
+                p.id === product.id ? { ...p, isRecommended: checked } : p
+              ),
+            };
+          }
+        );
+
         await (checked
           ? admin.products.recommendProduct(product.id)
           : admin.products.unrecommendProduct(product.id));
+
         message.success(
           `Product ${checked ? "added to" : "removed from"} recommended`
         );
-        refetch();
+
+        queryClient.invalidateQueries({ queryKey: ["products"] });
+        queryClient.invalidateQueries({ queryKey: ["adminProducts"] });
       } catch (error) {
+        queryClient.invalidateQueries({ queryKey: ["products"] });
         message.error("Failed to update recommendation status");
         console.error(error);
       }
     },
-    [refetch]
+    [queryClient]
   );
+
+  const isLoading = isProductsLoading || isCategoriesLoading;
+  const error = productsError || categoriesError;
+
+  const handleCreateModalOpen = useCallback(() => {
+    refetchCategories();
+    setModalState((prev) => ({ ...prev, create: { show: true } }));
+  }, [refetchCategories]);
 
   const handleDelete = useCallback(
     async (productId: string) => {
       try {
         await admin.products.deleteProduct(productId);
         message.success("Product deleted successfully");
-        refetch();
+
+        if (productsData?.data.length === 1 && paginationParams.current > 1) {
+          setPaginationParams((prev) => ({
+            ...prev,
+            current: prev.current - 1,
+          }));
+        } else {
+          refetch();
+        }
+        queryClient.invalidateQueries({ queryKey: ["products"] });
+        queryClient.invalidateQueries({ queryKey: ["adminProducts"] });
+        queryClient.invalidateQueries({ queryKey: ["popularProducts"] });
       } catch (error) {
         message.error("Failed to delete product");
         console.error(error);
       }
     },
-    [refetch]
+    [productsData?.data.length, paginationParams, queryClient, refetch]
   );
 
   const handleUpdateSubmit = useCallback(
@@ -111,7 +139,6 @@ const AdminProducts: React.FC = () => {
       if (!modalState.update.currentProduct) return;
 
       try {
-        setLoading(true);
         await admin.products.updateProduct(
           modalState.update.currentProduct.id,
           data
@@ -125,8 +152,6 @@ const AdminProducts: React.FC = () => {
       } catch (error) {
         message.error("Failed to update product");
         console.error(error);
-      } finally {
-        setLoading(false);
       }
     },
     [modalState.update.currentProduct, refetch]
@@ -140,16 +165,16 @@ const AdminProducts: React.FC = () => {
       categoryId: string;
     }) => {
       try {
-        setLoading(true);
         await admin.products.createProduct(data);
         message.success("Product created successfully");
-        refetch();
+        queryClient.invalidateQueries({ queryKey: ["products"] });
+        queryClient.invalidateQueries({ queryKey: ["adminProducts"] });
+        queryClient.invalidateQueries({ queryKey: ["popularProducts"] });
+
         setModalState((prev) => ({ ...prev, create: { show: false } }));
       } catch (error) {
         message.error("Failed to create product");
         console.error(error);
-      } finally {
-        setLoading(false);
       }
     },
     [refetch]
@@ -174,7 +199,9 @@ const AdminProducts: React.FC = () => {
         title: "№",
         key: "index",
         render: (_, __, index) =>
-          (pagination.page - 1) * pagination.limit + index + 1,
+          (paginationParams.current - 1) * paginationParams.pageSize +
+          index +
+          1,
         width: 50,
       },
       {
@@ -232,7 +259,7 @@ const AdminProducts: React.FC = () => {
           <Switch
             checked={isRecommended}
             onChange={(checked) => handleRecommendChange(record, checked)}
-            disabled={loading}
+            disabled={isLoading}
           />
         ),
         width: 150,
@@ -257,7 +284,7 @@ const AdminProducts: React.FC = () => {
                 }))
               }
               className={styles.updateButton}
-              disabled={loading}
+              disabled={isLoading}
             >
               Update
             </button>
@@ -269,14 +296,14 @@ const AdminProducts: React.FC = () => {
                 }))
               }
               className={styles.uploadButton}
-              disabled={loading}
+              disabled={isLoading}
             >
               Upload Images
             </button>
             <button
               onClick={() => handleDelete(record.id)}
               className={styles.deleteButton}
-              disabled={loading}
+              disabled={isLoading}
             >
               Delete
             </button>
@@ -285,11 +312,11 @@ const AdminProducts: React.FC = () => {
         width: 280,
       },
     ],
-    [pagination, loading, handleRecommendChange, handleDelete]
+    [paginationParams, isLoading, handleRecommendChange, handleDelete]
   );
 
   if (error) {
-    return <div className={styles.error}>{error}</div>;
+    return <div className={styles.error}>{error.message}</div>;
   }
 
   return (
@@ -297,11 +324,9 @@ const AdminProducts: React.FC = () => {
       <div className={styles.header}>
         <h2>Products</h2>
         <button
-          onClick={() =>
-            setModalState((prev) => ({ ...prev, create: { show: true } }))
-          }
+          onClick={handleCreateModalOpen}
           className={styles.createButton}
-          disabled={loading}
+          disabled={isLoading}
         >
           Create New Product
         </button>
@@ -309,34 +334,34 @@ const AdminProducts: React.FC = () => {
 
       <Table
         columns={columns}
-        dataSource={products}
+        dataSource={productsData?.data || []}
         rowKey="id"
-        loading={loading}
+        loading={isLoading}
         pagination={false}
         scroll={{ x: 1000 }}
       />
 
       <div className={styles.pagination}>
         <Pagination
-          current={pagination.page}
-          pageSize={pagination.limit}
-          total={pagination.total}
+          current={paginationParams.current}
+          pageSize={paginationParams.pageSize}
+          total={productsData?.pagination?.total || 0}
           onChange={handlePageChange}
           showSizeChanger
           pageSizeOptions={["5", "10", "20", "50", "100"]}
-          disabled={loading}
+          disabled={isLoading}
         />
       </div>
 
       {modalState.create.show && (
         <AdminProductModal
           mode="create"
-          categories={categories}
+          categories={categories || []}
           onSubmit={handleCreateSubmit}
           onClose={() =>
             setModalState((prev) => ({ ...prev, create: { show: false } }))
           }
-          loading={loading}
+          loading={isLoading}
           error={error}
         />
       )}
@@ -345,7 +370,7 @@ const AdminProducts: React.FC = () => {
         <AdminProductModal
           mode="update"
           product={modalState.update.currentProduct}
-          categories={categories}
+          categories={categories || []}
           onSubmit={handleUpdateSubmit}
           onClose={() =>
             setModalState((prev) => ({
@@ -353,7 +378,7 @@ const AdminProducts: React.FC = () => {
               update: { show: false, currentProduct: null },
             }))
           }
-          loading={loading}
+          loading={isLoading}
           error={error}
         />
       )}
